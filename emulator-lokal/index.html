@@ -66,6 +66,7 @@ p{margin:0;max-width:65ch}
 .ask{position:absolute;inset:0;z-index:5;background:var(--screen);display:flex;flex-direction:column}
 .askbody{flex:1 1 auto;overflow-y:auto;padding:10px 12px;font-size:15px;line-height:1.42;overflow-wrap:anywhere;white-space:pre-wrap}
 .askbody h1{font-size:19px;margin:0 0 8px}
+.askhint{padding:4px 12px 6px;font-size:12.5px;opacity:.75}
 .askbtns{display:flex;gap:8px;padding:8px;border-top:2px solid var(--ink)}
 .askbtns button{flex:1;min-height:48px;font:inherit;font-weight:700;border:2px solid var(--ink);border-radius:4px;background:transparent;color:inherit;cursor:pointer}
 .askbtns .askyes{background:var(--ink);color:var(--screen)}
@@ -138,7 +139,7 @@ button.act:hover{background:var(--paper)}
 <body>
 <main>
 <header>
-  <div class="tag">GuMobile Zero · Emulator v0.11 lokal</div>
+  <div class="tag">GuMobile Zero · Emulator v0.12 lokal</div>
   <h1>Das Handy mit einem Knopf</h1>
   <p class="lead">Echte Stimme über die OpenAI Realtime API und echtes Internet für Wetter, Suche und Webseiten. Adressbuch und E-Mails öffnest du per Stimme und tippst sie auf dem Display an. Anrufe, SMS und das Senden von Mails sind simuliert.</p>
 </header>
@@ -395,12 +396,28 @@ async function photo(){
   }finally{st.getTracks().forEach(function(t){t.stop()})}
 }
 /* Sicherheitsabfrage auf dem Display: echte Mails gehen nur nach einem Tipp auf "Senden" raus. */
+var pending=null;
+/* Heikle Aktion: Nachfrage anzeigen und sofort zurückkehren. Der Agent erfährt, dass noch nichts passiert ist.
+   Ausgeführt wird erst nach Tipp oder Knopfdruck; das Ergebnis geht danach als Meldung an den Agenten. */
+function gate(title,body,yes,what,run){
+  askOnDisplay(title,body,yes).then(async function(ok){
+    if(!ok){log(what+": nicht bestätigt, nichts passiert");say("Meldung vom Gerät: Der Nutzer hat NICHT bestätigt ("+what+"). Es ist nichts passiert. Sag das in einem kurzen Satz.",true);return}
+    log(what+": am Gerät bestätigt");
+    var r;try{r=await run()}catch(e){r={fehler:String((e&&e.message)||e)}}
+    if(r&&r.zustand==="laeuft")ccWatch();
+    say("Meldung vom Gerät: Der Nutzer hat am Gerät bestätigt. Ergebnis ("+what+"): "+JSON.stringify(r).slice(0,700)+" Sag das Ergebnis in einem kurzen Satz.",true);
+  });
+  return {wartet_auf_bestaetigung:true,ausgefuehrt:false,hinweis:"Noch NICHT ausgeführt. Das Gerät zeigt jetzt die Nachfrage. Sag nur: «Bitte bestätigen: aufs Display tippen oder den Knopf einmal drücken.» Sag nicht, dass es gesendet, gelöscht oder gestartet ist. Das Gerät meldet dir danach das Ergebnis."};
+}
 function askOnDisplay(title,body,yes){
   return new Promise(function(res){
     var o=document.createElement("div");o.className="ask";
     o.innerHTML='<div class="askbody"><h1>'+esc(title)+'</h1>'+esc(body)+'</div><div class="askbtns"><button type="button" class="askno">Abbrechen</button><button type="button" class="askyes">'+esc(yes)+'</button></div>';
+    var hint=document.createElement("div");hint.className="askhint";hint.textContent="Tippen oder den Knopf 1× drücken";o.insertBefore(hint,o.lastChild);
+    if(pending)pending.fin(false);
     var done=false,timer=setTimeout(function(){fin(false)},90000);
-    function fin(v){if(done)return;done=true;clearTimeout(timer);o.remove();res(v)}
+    function fin(v){if(done)return;done=true;clearTimeout(timer);o.remove();if(pending&&pending.fin===fin)pending=null;res(v)}
+    pending={fin:fin};
     o.querySelector(".askno").addEventListener("click",function(){fin(false)});
     o.querySelector(".askyes").addEventListener("click",function(){fin(true)});
     screen.appendChild(o);
@@ -447,8 +464,7 @@ async function runTool(name,a){
     var cc=await (await fetch("/config")).json();
     if(cc.claude_modus!=="plan"){
       log("Display fragt: Claude Code darf Dateien ändern?");
-      var okc=await askOnDisplay("Claude Code starten?","Ordner: "+cc.claude_ordner+"\nClaude Code darf dort Dateien ändern.\n\nAufgabe: "+String(a.task||""),"Starten");
-      if(!okc){log("Claude Code abgebrochen");return {gestartet:false,abgebrochen:true,hinweis:"Der Nutzer hat auf dem Display nicht bestätigt. Nichts gestartet."}}
+      return gate("Claude Code starten?","Ordner: "+cc.claude_ordner+"\nClaude Code darf dort Dateien ändern.\n\nAufgabe: "+String(a.task||""),"Starten","Claude Code starten",function(){return serverTool("claude_code",a)});
     }
     log("Claude Code: "+String(a.task||"").slice(0,90));
     var cr=await serverTool("claude_code",a);
@@ -460,8 +476,7 @@ async function runTool(name,a){
     if(pv.fehler)return pv;
     if(pv.echt){
       log("Display fragt: E-Mail an "+pv.an+" wirklich senden?");
-      var ok=await askOnDisplay("E-Mail senden?","Von: "+pv.von+"\nAn: "+pv.an+"\nBetreff: "+pv.betreff+(pv.anhang?"\nAnhang: "+pv.anhang:"")+"\n\n"+pv.text,"Senden");
-      if(!ok){log("Senden abgebrochen");return {gesendet:false,abgebrochen:true,hinweis:"Der Nutzer hat auf dem Display nicht bestätigt. Nichts gesendet, der Entwurf bleibt."}}
+      return gate("E-Mail senden?","Von: "+pv.von+"\nAn: "+pv.an+"\nBetreff: "+pv.betreff+(pv.anhang?"\nAnhang: "+pv.anhang:"")+"\n\n"+pv.text,"Senden","E-Mail an "+pv.an+" senden",function(){return serverTool("mail_send",a)});
     }
   }
   if(name==="signal_send"){
@@ -469,14 +484,16 @@ async function runTool(name,a){
     if(sg.fehler)return sg;
     if(sg.echt){
       log("Display fragt: Signal an "+sg.an+" wirklich senden?");
-      var oks=await askOnDisplay("Signal senden?","An: "+sg.an+(sg.anhang?"\nAnhang: "+sg.anhang:"")+"\n\n"+(sg.text||""),"Senden");
-      if(!oks){log("Senden abgebrochen");return {gesendet:false,abgebrochen:true,hinweis:"Der Nutzer hat auf dem Display nicht bestätigt. Nichts gesendet."}}
+      return gate("Signal senden?","An: "+sg.an+(sg.anhang?"\nAnhang: "+sg.anhang:"")+"\n\n"+(sg.text||""),"Senden","Signal an "+sg.an+" senden",function(){return serverTool("signal_send",a)});
     }
   }
   if(name==="mail_delete"&&/^[ig]mail-\d+$/.test(String(a.id||""))){
     log("Display fragt: E-Mail in den Papierkorb?");
-    var okd=await askOnDisplay("E-Mail löschen?","Die E-Mail wird in den Papierkorb deines Kontos verschoben.","Löschen");
-    if(!okd){log("Löschen abgebrochen");return {geloescht:false,abgebrochen:true,hinweis:"Der Nutzer hat auf dem Display nicht bestätigt. Nichts gelöscht."}}
+    return gate("E-Mail löschen?","Die E-Mail wird in den Papierkorb deines Kontos verschoben.","Löschen","E-Mail löschen",function(){return serverTool("mail_delete",a)});
+  }
+  if(name==="cancel_pending"){
+    if(!pending)return {abgebrochen:false,hinweis:"Es wartet keine Nachfrage."};
+    pending.fin(false);return {abgebrochen:true};
   }
   if(name==="show_markdown"){if(!call)show(String(a.markdown||""));log("Display: neue Anzeige");return {angezeigt:true}}
   if(name==="show_keyboard"){kbShow(true);return {tastatur:"eingeblendet"}}
@@ -539,6 +556,7 @@ async function resolve(){
   if(n>=5){power();return}
   if(!on)return;
   if(n===1){
+    if(pending&&call!=="ring"&&call!=="active"){log("1× Klick: bestätigt");pending.fin(true);return}
     if(call==="ring"){startCall(callName,"in");return}
     if(call==="active"){endCall();return}
     if(speaking||respActive){interrupt();log("1× Klick: Agent unterbrochen");ui();return}

@@ -26,6 +26,7 @@ Es braucht nur Python 3, keine Installation von Paketen.
 | «TAST» im Display antippen | Tastatur ein/aus, als Ausweg, wenn Sprechen nicht geht |
 | 3× Klick | Stumm ein/aus: Antworten nur als Text auf dem Display |
 | 5× Klick | ein/aus |
+| 1× Klick bei einer Nachfrage | bestätigt das Senden oder Löschen (wie der Tipp auf «Senden») |
 | Antippen | Telefonnummer ruft an, E-Mail öffnet sich, Link wird geladen |
 
 ## Was echt ist und was nicht

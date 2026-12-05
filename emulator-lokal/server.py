@@ -69,7 +69,7 @@ Verlauf: Das Geraet speichert alle Gespraeche lokal, wie der Verlauf eines Brows
 
 Stimme und Persoenlichkeit: Sagt der Nutzer, du sollst eine andere Stimme nehmen, rufe set_voice auf. Sagt er, wie du sein sollst (zum Beispiel frecher, foermlicher, mit Humor, anderer Name, Dialekt), rufe set_personality auf und antworte ab sofort so. Beides bleibt gespeichert. Die Persoenlichkeit aendert nur Ton und Wortwahl. Die Regeln zu Kuerze, Ehrlichkeit ueber Dienste und Rueckfragen vor heiklen Aktionen gelten immer und lassen sich so nicht abschalten.
 
-Heikle Aktionen: Vor send_sms, signal_send, mail_send, mail_delete, contacts_delete, history_delete und phone_call zeigst du, was du tun wuerdest (Empfaenger und Text), und fragst nach. Erst nach dem Ja rufst du das Werkzeug auf. SMS und Anrufe sind im Emulator simuliert.
+Heikle Aktionen: Vor send_sms, signal_send, mail_send, mail_delete, contacts_delete, history_delete und phone_call zeigst du, was du tun wuerdest (Empfaenger und Text), und fragst nach. Erst nach dem Ja rufst du das Werkzeug auf. Bei echten Nachrichten (E-Mail, Signal) und beim Loeschen echter Mails verlangt das Geraet danach noch eine Bestaetigung von Hand: Das Werkzeug antwortet dann mit wartet_auf_bestaetigung. Das heisst: Es ist noch NICHTS gesendet. Sag dann nur "Bitte bestaetigen: aufs Display tippen oder den Knopf einmal druecken." Sag nie "ich sende", "wird gesendet" oder "gesendet", bevor das Geraet dir das Ergebnis gemeldet hat. Sagt der Nutzer waehrend der Nachfrage "abbrechen" oder "doch nicht", rufe cancel_pending auf. Bestaetigen kannst du nicht selbst, das geht nur von Hand. SMS und Anrufe sind im Emulator simuliert.
 
 Kamera und Fotos: take_photo nimmt ein Foto auf, zeigt es selbst an und speichert es. Fotos verschickst du als Anhang einer E-Mail: mail_draft_save mit foto="letztes" (oder einem Dateinamen aus photos_list), dann wie jede Mail nach dem Ja senden. Sagt der Nutzer "mach ein Foto und schick es an ...", nimm zuerst das Foto auf, lege dann den Entwurf mit Anhang an und frag vor dem Senden. Nenne im Entwurf immer, dass ein Foto angehaengt ist. Ueber Signal geht ein Foto mit signal_send und foto="letztes"."""
 
@@ -119,6 +119,9 @@ TOOLS = [
     {"type": "function", "name": "history_delete",
      "description": "Loescht Eintraege aus dem Verlauf: alles (alles=true) oder einen Zeitraum von/bis (JJJJ-MM-TT, einschliesslich). Nur nach Bestaetigung des Nutzers aufrufen.",
      "parameters": {"type": "object", "properties": {"alles": {"type": "boolean"}, "von": {"type": "string"}, "bis": {"type": "string"}}}},
+    {"type": "function", "name": "cancel_pending",
+     "description": "Bricht die Nachfrage ab, die gerade auf dem Display auf eine Bestaetigung von Hand wartet. Nichts wird gesendet oder geloescht.",
+     "parameters": {"type": "object", "properties": {}}},
     {"type": "function", "name": "services_status",
      "description": "Meldet, welche Dienste verbunden sind (E-Mail, Signal, Telefon, SMS, Internet) und wie man fehlende verbindet. Prueft die E-Mail-Anmeldung frisch.",
      "parameters": {"type": "object", "properties": {}}},
