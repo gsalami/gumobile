@@ -44,6 +44,8 @@ Der Agent kennt den Stand der Dienste. Ist E-Mail oder Signal nicht verbunden, s
 
 Das Gerät schreibt alles mit, wie der Verlauf eines Browsers: was du sagst oder tippst, die Antworten, was auf dem Display stand und welche Werkzeuge liefen. Die Datei `daten/verlauf.jsonl` bleibt auf diesem Computer. Der Agent durchsucht sie nach Stichwort und Datum: «Was habe ich gestern gefragt?», «Wann ging es um das Gehäuse?». «Lösch den Verlauf von heute» löscht nach Rückfrage.
 
+Im Emulator steht der Verlauf zusätzlich als Liste neben dem Gerät, mit Suche und Tagesfilter. Ein Klick öffnet den Eintrag wieder: Anzeigen und Fotos erscheinen auf dem Display, Aktionen wie «E-Mail öffnen» oder «Signal-Chat» werden nochmals ausgeführt, eigene Fragen landen im Textfeld.
+
 ## Stimme und Persönlichkeit
 
 Per Sprachbefehl: «Nimm eine andere Stimme», «Nimm eine männliche Stimme», «Sei frecher», «Du heisst ab jetzt Gu», «Sei wieder normal». Beides wird in `daten/einstellungen.json` gespeichert und gilt auch nach einem Neustart. Beim Stimmenwechsel verbindet das Gerät kurz neu, dabei geht der bisherige Gesprächsverlauf verloren. Die Regeln zu Kürze und Rückfragen bleiben unter jeder Persönlichkeit bestehen.

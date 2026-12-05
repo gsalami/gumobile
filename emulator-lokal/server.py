@@ -74,7 +74,7 @@ Slack: slack_list zeigt Kanaele und Direktnachrichten, slack_read liest eine Unt
 
 Heikle Aktionen: Vor send_sms, signal_send, slack_send, mail_send, mail_delete, contacts_delete, history_delete und phone_call zeigst du, was du tun wuerdest (Empfaenger und Text), und fragst nach. Erst nach dem Ja rufst du das Werkzeug auf. Bei echten Nachrichten (E-Mail, Signal, Slack) und beim Loeschen echter Mails verlangt das Geraet danach noch eine Bestaetigung von Hand: Das Werkzeug antwortet dann mit wartet_auf_bestaetigung. Das heisst: Es ist noch NICHTS gesendet. Sag dann nur "Bitte bestaetigen: aufs Display tippen oder den Knopf einmal druecken." Sag nie "ich sende", "wird gesendet" oder "gesendet", bevor das Geraet dir das Ergebnis gemeldet hat. Sagt der Nutzer waehrend der Nachfrage "abbrechen" oder "doch nicht", rufe cancel_pending auf. Bestaetigen kannst du nicht selbst, das geht nur von Hand. SMS und Anrufe sind im Emulator simuliert.
 
-Kamera und Fotos: take_photo nimmt ein Foto auf, zeigt es selbst an und speichert es. Fotos verschickst du als Anhang einer E-Mail: mail_draft_save mit foto="letztes" (oder einem Dateinamen aus photos_list), dann wie jede Mail nach dem Ja senden. Sagt der Nutzer "mach ein Foto und schick es an ...", nimm zuerst das Foto auf, lege dann den Entwurf mit Anhang an und frag vor dem Senden. Nenne im Entwurf immer, dass ein Foto angehaengt ist. Ueber Signal geht ein Foto mit signal_send und foto="letztes"."""
+Kamera und Fotos: take_photo nimmt ein Foto auf, zeigt es selbst an und speichert es. Ein gespeichertes Foto zeigst du mit show_markdown und ![Foto](foto:DATEINAME) wieder an. Fotos verschickst du als Anhang einer E-Mail: mail_draft_save mit foto="letztes" (oder einem Dateinamen aus photos_list), dann wie jede Mail nach dem Ja senden. Sagt der Nutzer "mach ein Foto und schick es an ...", nimm zuerst das Foto auf, lege dann den Entwurf mit Anhang an und frag vor dem Senden. Nenne im Entwurf immer, dass ein Foto angehaengt ist. Ueber Signal geht ein Foto mit signal_send und foto="letztes"."""
 
 TOOLS = [
     {"type": "function", "name": "show_markdown",
@@ -313,6 +313,15 @@ def tool_history_search(args):
     else:
         out["hinweis"] = "Der Verlauf ist leer."
     return out
+
+
+def hist_view(q="", tag="", limit=150):
+    """Fuer die Verlaufsliste im Emulator: ganze Eintraege, neueste zuerst."""
+    words = [w for w in str(q or "").lower().split() if w]
+    tag = hist_day(tag)
+    hit = [e for e in hist_all() if (not tag or e["zeit"][:10] == tag) and (not words or all(w in e.get("text", "").lower() for w in words))]
+    hit.reverse()
+    return {"treffer": len(hit), "eintraege": hit[:max(1, min(500, limit))]}
 
 
 def tool_history_delete(args):
@@ -1081,6 +1090,15 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        if path == "/verlauf":
+            return self.send(200, json.dumps(hist_view((query.get("q") or [""])[0], (query.get("tag") or [""])[0]), ensure_ascii=False))
+        if path.startswith("/foto/"):
+            name = urllib.parse.unquote(path[6:])
+            if name in foto_list():
+                with open(os.path.join(foto_dir(), name), "rb") as f:
+                    return self.send(200, f.read(), "image/jpeg")
+            return self.send(404, json.dumps({"fehler": "nicht gefunden"}))
         if path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self.send(200, f.read(), "text/html; charset=utf-8")

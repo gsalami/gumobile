@@ -129,6 +129,16 @@ button.act{font-family:var(--font-display);font-size:13px;padding:8px 12px;borde
 button.act:hover{background:var(--paper)}
 .small{font-size:13px;color:var(--muted);margin-top:8px}
 #log{list-style:none;margin:0;padding:0;font-family:var(--font-display);font-size:12px;max-height:230px;overflow-y:auto}
+input[type=date]{flex:0 0 auto;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+#hist{list-style:none;margin:8px 0 0;padding:0;max-height:420px;overflow-y:auto}
+#hist .day{font-family:var(--font-display);font-size:12px;color:var(--muted);padding:10px 0 4px;position:sticky;top:0;background:var(--panel)}
+#hist button{display:flex;gap:8px;width:100%;text-align:left;font:inherit;font-size:13.5px;line-height:1.35;padding:7px 6px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:36px}
+#hist button:hover{background:var(--paper)}
+#hist button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#hist time{flex:0 0 auto;font-family:var(--font-display);font-size:12px;color:var(--muted);padding-top:1px}
+#hist .k{flex:0 0 auto;font-family:var(--font-display);font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 5px;height:19px;line-height:17px;margin-top:1px}
+#hist .x{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#hist .k.du{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 #log li{padding:3px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
 #log time{color:var(--muted);flex:0 0 auto}
 #log span{min-width:0;overflow-wrap:anywhere}
@@ -139,7 +149,7 @@ button.act:hover{background:var(--paper)}
 <body>
 <main>
 <header>
-  <div class="tag">GuMobile Zero · Emulator v0.13 lokal</div>
+  <div class="tag">GuMobile Zero · Emulator v0.14 lokal</div>
   <h1>Das Handy mit einem Knopf</h1>
   <p class="lead">Echte Stimme über die OpenAI Realtime API und echtes Internet für Wetter, Suche und Webseiten. Adressbuch und E-Mails öffnest du per Stimme und tippst sie auf dem Display an. Anrufe, SMS und das Senden von Mails sind simuliert.</p>
 </header>
@@ -192,6 +202,17 @@ button.act:hover{background:var(--paper)}
     </div>
 
     <div class="card">
+      <h2>Verlauf</h2>
+      <div class="row">
+        <input type="text" id="hq" autocomplete="off" placeholder="Im Verlauf suchen" aria-label="Im Verlauf suchen">
+        <input type="date" id="hd" aria-label="Nur diesen Tag zeigen">
+        <button class="act" type="button" id="hall">Alles</button>
+      </div>
+      <p class="small" id="hinfo">Alles, was du sagst, was das Gerät antwortet und anzeigt. Anklicken öffnet den Eintrag wieder auf dem Display.</p>
+      <ul id="hist"></ul>
+    </div>
+
+    <div class="card">
       <h2>Was das Gerät gerade tut</h2>
       <ul id="log"></ul>
     </div>
@@ -229,6 +250,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 function inline(s){
   s=s.replace(/!\[([^\]]*)\]\(([^)]*)\)/g,function(m,a,u){
     if(u==="photo"&&lastPhoto)return '<img alt="Foto"'+(camFront?' class="mirror"':'')+' src="'+lastPhoto+'">';
+    if(/^foto:foto-[0-9-]+\.jpg$/.test(u))return '<img alt="'+(a||"Foto")+'" src="/foto/'+u.slice(5)+'">';
     if(/^https:\/\//.test(u))return '<img alt="'+a+'" loading="lazy" src="'+u+'">';
     return '<span class="img">'+(a||"Bild")+'</span>'});
   s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,t,u){links.push({t:t,u:u.replace(/&amp;/g,"&")});var n=links.length;return '<a data-l="'+n+'" role="link" tabindex="0">'+t+'<sup>['+n+']</sup></a>'});
@@ -344,9 +366,67 @@ function setRealtime(flag){
 
 /* ---------- Ereignisse vom Modell ---------- */
 /* Verlauf: jede Eingabe, Antwort, Anzeige und jedes Werkzeug wird lokal mitgeschrieben. */
+var histTimer=null;
 function hist(art,text){
   text=String(text||"").trim();if(!text)return;
   try{fetch("/verlauf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({art:art,text:text})}).catch(function(){})}catch(e){}
+  clearTimeout(histTimer);histTimer=setTimeout(histLoad,900);
+}
+/* ---------- Verlauf als Liste, Einträge anklickbar ---------- */
+var HK={du:"Du",agent:"Agent",anzeige:"Display",werkzeug:"Aktion"};
+function histTitle(e){
+  var x=e.text||"";
+  if(e.art==="anzeige"){var m=x.match(/^#+\s*(.+)$/m);return m?m[1]:x.replace(/\s+/g," ")}
+  if(e.art==="werkzeug"){var w=histTool(x);return w.titel}
+  return x.replace(/\s+/g," ");
+}
+function histTool(x){
+  var i=x.indexOf(" "),n=i<0?x:x.slice(0,i),a={};try{a=JSON.parse(i<0?"{}":x.slice(i+1))}catch(e){}
+  var T={
+    mail_list:["E-Mails anzeigen","Zeig meine E-Mails"+(a.ordner?" im Ordner "+a.ordner:"")+(a.query?" zu "+a.query:"")+"."],
+    mail_read:["E-Mail öffnen","Öffne die E-Mail mit der id "+a.id+"."],
+    mail_draft_save:["E-Mail-Entwurf"+(a.to?" an "+a.to:""),"Zeig meine E-Mail-Entwürfe."],
+    contacts_search:["Adressbuch"+(a.query?": "+a.query:""),"Zeig mein Adressbuch"+(a.query?" und such nach "+a.query:"")+"."],
+    contacts_save:["Kontakt gespeichert: "+(a.name||""),"Zeig den Kontakt "+(a.name||"")+"."],
+    signal_chats:["Signal-Chats","Zeig meine Signal-Chats."],
+    signal_read:["Signal: "+(a.chat||""),"Öffne den Signal-Chat mit "+(a.chat||"")+"."],
+    signal_contacts:["Signal-Kontakte"+(a.query?": "+a.query:""),"Such in meinen Signal-Kontakten nach "+(a.query||"")+"."],
+    slack_list:["Slack-Unterhaltungen","Zeig meine Slack-Kanäle."],
+    slack_read:["Slack: "+(a.chat||""),"Öffne auf Slack "+(a.chat||"")+"."],
+    slack_search:["Slack-Suche: "+(a.query||""),"Such auf Slack nach "+(a.query||"")+"."],
+    web_search:["Websuche: "+(a.query||""),"Such im Web nach: "+(a.query||"")],
+    fetch_url:["Webseite: "+(a.url||""),"Öffne die Seite "+(a.url||"")],
+    weather:["Wetter"+(a.ort||a.location||a.place?": "+(a.ort||a.location||a.place):""),"Wie ist das Wetter"+(a.ort||a.location||a.place?" in "+(a.ort||a.location||a.place):"")+"?"],
+    photos_list:["Fotos","Zeig meine Fotos."],
+    claude_code:["Claude Code: "+String(a.task||"").slice(0,60),"Zeig mir das letzte Ergebnis von Claude Code."],
+    signal_send:["Signal gesendet an "+(a.to||""),a.to?"Öffne den Signal-Chat mit "+a.to+".":""],
+    slack_send:["Slack gesendet an "+(a.to||""),a.to?"Öffne auf Slack "+a.to+".":""],
+    mail_send:["E-Mail gesendet","Zeig meine gesendeten E-Mails."]
+  };
+  var r=T[n];return {name:n,args:a,titel:r?r[0]:n.replace(/_/g," "),frage:r?r[1]:""};
+}
+function histOpen(e){
+  if(!on){log("Verlauf: Das Gerät ist aus");return}
+  if(e.art==="anzeige"||e.art==="agent"){if(!call)show(e.text);log("Verlauf: Anzeige von "+e.zeit.slice(0,16)+" wieder geöffnet");return}
+  if(e.art==="du"){$("txt").value=e.text;$("txt").focus();log("Verlauf: Frage ins Textfeld gelegt. Enter stellt sie nochmals.");return}
+  var w=histTool(e.text);
+  if(w.frage){log("Verlauf: "+w.titel);say(w.frage,true)}
+  else if(!call)show("# "+w.titel+"\n\n"+e.zeit.slice(0,16)+"\n\n```\n"+JSON.stringify(w.args,null,1)+"\n```");
+}
+function histLoad(){
+  var q=$("hq").value.trim(),d=$("hd").value;
+  fetch("/verlauf?q="+encodeURIComponent(q)+"&tag="+encodeURIComponent(d)).then(function(r){return r.json()}).then(function(r){
+    var ul=$("hist"),day="";ul.innerHTML="";
+    $("hinfo").textContent=r.treffer?(r.treffer+" Einträge"+(r.treffer>r.eintraege.length?", die neuesten "+r.eintraege.length+" gezeigt":"")+". Anklicken öffnet den Eintrag wieder."):(q||d?"Nichts gefunden.":"Noch leer. Der Verlauf füllt sich, sobald du mit dem Gerät redest.");
+    r.eintraege.forEach(function(e){
+      var tg=e.zeit.slice(0,10);
+      if(tg!==day){day=tg;var h=document.createElement("li");h.className="day";h.textContent=new Date(tg+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});ul.appendChild(h)}
+      var li=document.createElement("li"),b=document.createElement("button"),tm=document.createElement("time"),k=document.createElement("span"),x=document.createElement("span");
+      b.type="button";tm.textContent=e.zeit.slice(11,16);k.className="k "+e.art;k.textContent=HK[e.art]||e.art;x.className="x";x.textContent=histTitle(e).slice(0,220);
+      b.title=e.art==="du"?"Frage ins Textfeld legen":"Auf dem Display öffnen";
+      b.appendChild(tm);b.appendChild(k);b.appendChild(x);b.addEventListener("click",function(){histOpen(e)});li.appendChild(b);ul.appendChild(li);
+    });
+  }).catch(function(){});
 }
 function onEvent(m){
   var ev;try{ev=JSON.parse(m.data)}catch(e){return}
@@ -513,7 +593,7 @@ async function runTool(name,a){
     lastPhoto=img;show("# Foto\n\n![Foto](photo)\n\nKamera zeigt nach "+(camFront?"vorn":"hinten")+".");log("Foto aufgenommen (Webcam dieses Computers)");
     send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_image",image_url:img}]}});
     var fs={};try{fs=await (await fetch("/foto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bild:img})})).json()}catch(e){}
-    if(fs.datei)log("Foto gespeichert: "+fs.datei);
+    if(fs.datei){log("Foto gespeichert: "+fs.datei);hist("anzeige","# Foto\n\n![Foto](foto:"+fs.datei+")")}
     return {ok:true,datei:fs.datei||null,hinweis:"Das Foto wird bereits angezeigt und wurde dir als Bild mitgeschickt. Beschreibe kurz, was du siehst."+(fs.datei?" Es ist gespeichert und lässt sich mit foto=\"letztes\" an eine E-Mail hängen.":" Speichern ist fehlgeschlagen, es lässt sich nicht verschicken.")};
   }
   log("Werkzeug: "+name+" "+JSON.stringify(a).slice(0,90));
@@ -661,6 +741,10 @@ $("reset").addEventListener("click",function(){clearInterval(callTimer);call=nul
 
 /* ---------- Start ---------- */
 show(HOME);ui();log("Emulator bereit");
+var hqT=null;$("hq").addEventListener("input",function(){clearTimeout(hqT);hqT=setTimeout(histLoad,250)});
+$("hd").addEventListener("change",histLoad);
+$("hall").addEventListener("click",function(){$("hq").value="";$("hd").value="";histLoad()});
+histLoad();
 fetch("/config").then(function(r){return r.json()}).then(function(c){
   if(!c.key){show("# Schlüssel fehlt\n\nLege neben `server.py` eine Datei `.env` an mit der Zeile\n\n`OPENAI_API_KEY=dein-schlüssel`\n\nund starte den Server neu.");log("Kein API-Schlüssel gefunden")}
   else{log("Modell "+c.model+", Stimme "+c.voice);var d=c.dienste||{};log("Dienste: E-Mail "+(d.email||"?")+", Signal "+(d.signal||"?")+", Telefon "+(d.telefon||"?")+", Claude Code "+(d.claude_code||"?"))}
