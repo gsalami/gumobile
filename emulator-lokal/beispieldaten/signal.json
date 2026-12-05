@@ -1,0 +1,14 @@
+[
+  {"name": "Anna Muster", "nummer": "+41795550101", "ungelesen": 2, "nachrichten": [
+    {"von": "ich", "zeit": "2026-12-04 18:10", "text": "Bin um 19 Uhr da."},
+    {"von": "Anna Muster", "zeit": "2026-12-05 12:02", "text": "Super. Bringst du den Wein mit?"},
+    {"von": "Anna Muster", "zeit": "2026-12-05 12:03", "text": "Und sag Bescheid, falls es später wird."}
+  ]},
+  {"name": "Marco Rossi", "nummer": "+41795550102", "ungelesen": 1, "nachrichten": [
+    {"von": "Marco Rossi", "zeit": "2026-12-05 09:40", "text": "Der Drucker läuft. Gehäuse ist in etwa vier Stunden fertig."}
+  ]},
+  {"name": "Bastelgruppe", "gruppe": true, "ungelesen": 0, "nachrichten": [
+    {"von": "Lea", "zeit": "2026-12-03 20:15", "text": "Treffen am Dienstag um 18:30 in der Werkstatt."},
+    {"von": "ich", "zeit": "2026-12-03 20:20", "text": "Bin dabei."}
+  ]}
+]

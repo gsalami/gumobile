@@ -1,0 +1,8 @@
+[
+  {"id": "m1", "von": "Anna Muster <anna.muster@example.ch>", "betreff": "Abendessen am Freitag?", "datum": "2026-12-05 11:20", "gelesen": false,
+   "text": "Hoi\n\nHast du am Freitag Zeit für ein Abendessen? Ich würde um 19 Uhr im Restaurant am See reservieren.\n\nLiebe Grüsse\nAnna"},
+  {"id": "m2", "von": "Praxis Dr. Keller <praxis@example.ch>", "betreff": "Terminbestätigung 12. Dezember", "datum": "2026-12-04 16:02", "gelesen": false,
+   "text": "Guten Tag\n\nWir bestätigen Ihren Termin am Samstag, 12. Dezember, um 09:30 Uhr.\n\nFreundliche Grüsse\nPraxis Dr. Keller"},
+  {"id": "m3", "von": "Marco Rossi <marco.rossi@example.ch>", "betreff": "3D-Druck Gehäuse", "datum": "2026-12-03 08:45", "gelesen": true,
+   "text": "Ciao\n\nIch habe PETG in Schwarz und Orange da. Schick mir die STL, dann drucke ich das Gehäuse am Wochenende.\n\nMarco"}
+]

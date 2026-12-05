@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuMobile Emulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: Werkbank. Links das Gerät in echter Pixelgrösse (320x480), rechts Bedienhilfe und Protokoll. */
+:root{
+  --paper:#eef1ec;
+  --panel:#fbfcfa;
+  --ink:#17231d;
+  --muted:#5b6a62;
+  --line:#c5cec7;
+  --pcb:#1c7a4c;
+  --copper:#b4601f;
+  --screen:#f7f9f6;
+  --font-display:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1713;--panel:#17211c;--ink:#e4ebe6;--muted:#93a39a;--line:#2f3d36;--pcb:#4fc48a;--copper:#e39a5c;--screen:#101814;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1713;--panel:#17211c;--ink:#e4ebe6;--muted:#93a39a;--line:#2f3d36;--pcb:#4fc48a;--copper:#e39a5c;--screen:#101814;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;
+}
+main{max-width:1020px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
+header{background:var(--paper);padding:4px 0}
+.tag{font-family:var(--font-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--pcb)}
+h1{font-family:var(--font-display);font-weight:600;font-size:clamp(24px,4.5vw,34px);line-height:1.15;margin:4px 0 6px}
+h2{font-family:var(--font-display);font-weight:600;font-size:16px;margin:0 0 8px}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted)}
+.bench{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.devicecol{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto}
+.side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+
+/* Gerät */
+.device{position:relative;width:372px;max-width:100%;padding-top:46px}
+.cam{position:absolute;top:0;left:50%;margin-left:-48px;width:96px;height:50px;border:2px solid var(--ink);border-bottom:none;border-radius:10px 10px 0 0;background:var(--panel);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:var(--ink);font:inherit}
+.cam:focus-visible,.btn:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--pcb);outline-offset:2px}
+.lens{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:var(--pcb);transition:transform .35s,background .35s}
+.cam.front .lens{background:var(--copper)}
+.cam.turn .lens{transform:rotateY(180deg) scale(.6)}
+.case{position:relative;border:2px solid var(--ink);border-radius:18px;padding:22px 24px 20px;
+  background:repeating-linear-gradient(0deg,var(--panel) 0 3px,var(--paper) 3px 4px)}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper)}
+.screw.a{top:8px;left:8px}.screw.b{top:8px;right:8px}.screw.c{bottom:8px;left:8px}.screw.d{bottom:8px;right:8px}
+.screen{width:320px;height:480px;max-width:100%;border:2px solid var(--ink);border-radius:4px;background:var(--screen);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen.off{background:#050806}
+.screen.off > *{visibility:hidden}
+.bar{flex:0 0 22px;display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-family:var(--font-display);font-size:11px;border-bottom:1px solid var(--line);color:var(--muted)}
+.bar b{font-weight:600}
+.bar .mic{padding:0 5px;border-radius:2px}
+.bar .mic.on{background:var(--copper);color:var(--screen)}
+.bar .rt.on{background:var(--pcb);color:var(--screen);padding:0 5px;border-radius:2px}
+.view{flex:1 1 auto;overflow-y:auto;padding:10px 12px 14px;font-size:15px;line-height:1.42;overflow-wrap:anywhere;touch-action:pan-y}
+.view h1,.view h2,.view h3{font-family:var(--font-display);margin:10px 0 6px;line-height:1.2;text-wrap:balance}
+.view h1{font-size:19px}.view h2{font-size:16px}.view h3{font-size:14px}
+.view h1:first-child,.view h2:first-child{margin-top:0}
+.view p{margin:0 0 8px}
+.view ul,.view ol{margin:0 0 8px;padding-left:20px}
+.view li{margin:2px 0}
+.view hr{border:none;border-top:1px solid var(--line);margin:10px 0}
+.view code{font-family:var(--font-display);font-size:13px;background:var(--paper);padding:0 3px;border-radius:2px}
+.view pre{font-family:var(--font-display);font-size:12px;background:var(--paper);padding:8px;overflow-x:auto;margin:0 0 8px}
+.view blockquote{margin:0 0 8px;padding-left:10px;border-left:3px solid var(--line);color:var(--muted)}
+.view table{border-collapse:collapse;width:100%;margin:0 0 8px;font-size:14px}
+.view th,.view td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.view a{color:var(--pcb);text-decoration:underline;cursor:pointer}
+.view a sup{font-family:var(--font-display);font-size:10px;margin-left:2px}
+.view .img{display:flex;align-items:center;justify-content:center;height:150px;margin:0 0 8px;border:1px dashed var(--muted);color:var(--muted);font-family:var(--font-display);font-size:12px;
+  background:repeating-linear-gradient(45deg,var(--paper) 0 10px,var(--screen) 10px 20px)}
+.strip{flex:0 0 auto;min-height:0;max-height:76px;overflow:hidden;font-family:var(--font-display);font-size:12px;padding:0 10px;color:var(--screen);background:var(--ink)}
+.strip.show{padding:6px 10px}
+.grille{display:flex;flex-direction:column;gap:5px;align-items:center;margin:14px 0 10px}
+.grille i{display:block;width:90px;height:2px;background:var(--ink);border-radius:1px}
+.slot{border:1.5px dashed var(--ink);border-radius:5px;padding:9px;text-align:center;font-family:var(--font-display);font-size:11px;color:var(--muted);background:var(--panel)}
+.btn{position:absolute;right:-20px;top:170px;width:34px;height:96px;border:2px solid var(--ink);border-radius:0 9px 9px 0;background:var(--copper);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;padding:0;transition:transform .06s}
+.btn.down{transform:translateX(-6px)}
+.hint{font-family:var(--font-display);font-size:12px;color:var(--muted);text-align:center;max-width:372px}
+kbd{font-family:var(--font-display);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:var(--panel)}
+
+table.g{border-collapse:collapse;width:100%;font-size:15px}
+table.g td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.g tr:last-child td{border-bottom:none}
+table.g td:first-child{font-family:var(--font-display);font-size:13px;white-space:nowrap;color:var(--copper);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row > *{min-width:0}
+input[type=text]{flex:1 1 180px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+button.act{font-family:var(--font-display);font-size:13px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
+button.act:hover{background:var(--paper)}
+.small{font-size:13px;color:var(--muted);margin-top:8px}
+#log{list-style:none;margin:0;padding:0;font-family:var(--font-display);font-size:12px;max-height:230px;overflow-y:auto}
+#log li{padding:3px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+#log time{color:var(--muted);flex:0 0 auto}
+#log span{min-width:0;overflow-wrap:anywhere}
+@media (prefers-reduced-motion: reduce){.lens,.btn{transition:none}}
+@media (max-width:430px){.btn{right:-12px;width:28px}.case{padding:18px 14px 16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="tag">GuMobile Zero · Emulator v0.1</div>
+  <h1>Das Handy mit einem Knopf</h1>
+  <p class="lead">Probier die Bedienung aus, bevor ein Teil bestellt ist. Du sprichst, der Agent antwortet und zeigt das Ergebnis als Markdown auf dem Display. Anrufe, SMS, Kamera und Webdaten sind hier simuliert.</p>
+</header>
+
+<div class="bench">
+  <div class="devicecol">
+    <div class="device">
+      <button class="cam" id="cam" type="button" aria-label="Kamera drehen" title="Kamera drehen"><span class="lens"></span></button>
+      <div class="case">
+        <i class="screw a"></i><i class="screw b"></i><i class="screw c"></i><i class="screw d"></i>
+        <div class="screen" id="screen">
+          <div class="bar"><b id="clock">--:--</b><span><span class="rt" id="rt"></span> <span class="mic" id="mic">MIC</span> · LTE sim.</span></div>
+          <div class="view" id="view" tabindex="0" aria-live="polite"></div>
+          <div class="strip" id="strip"></div>
+        </div>
+        <div class="grille"><i></i><i></i><i></i></div>
+        <div class="slot">Powerbank-Fach</div>
+        <button class="btn" id="btn" type="button" aria-label="Der eine Knopf: halten zum Sprechen, Doppelklick für Echtzeit, fünfmal klicken für Ein und Aus"></button>
+      </div>
+    </div>
+    <div class="hint">Der orange Knopf rechts ist der einzige. Am Computer geht auch die <kbd>Leertaste</kbd>. Ein Klick auf die Kamera dreht sie.</div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h2>So bedienst du es</h2>
+      <table class="g">
+        <tr><td>Halten</td><td>Mikrofon offen. Sprich, dann loslassen. Die Anfrage geht an den Agenten.</td></tr>
+        <tr><td>Doppelklick</td><td>Echtzeit-Modus ein oder aus. Das Mikrofon bleibt offen, jede Pause schickt ab.</td></tr>
+        <tr><td>1× Klick</td><td>Anruf annehmen oder auflegen. Den Agenten beim Vorlesen unterbrechen.</td></tr>
+        <tr><td>5× Klick</td><td>Ein- und ausschalten (Ruhezustand).</td></tr>
+        <tr><td>Wischen</td><td>Auf dem Display blättern. Links antippen oder sagen: «öffne Link 2».</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Hilfen nur im Emulator</h2>
+      <form class="row" id="form">
+        <input type="text" id="txt" autocomplete="off" placeholder="Statt sprechen: hier tippen" aria-label="Anfrage tippen statt sprechen">
+        <button class="act" type="submit">Senden</button>
+      </form>
+      <div class="row" style="margin-top:10px">
+        <button class="act" type="button" id="ring">Eingehenden Anruf simulieren</button>
+        <button class="act" type="button" id="reset">Gespräch zurücksetzen</button>
+      </div>
+      <p class="small" id="capnote">Das echte Gerät hat kein Textfeld. Es ist hier, falls das Mikrofon in deiner Ansicht nicht verfügbar ist.</p>
+    </div>
+
+    <div class="card">
+      <h2>Was das Gerät gerade tut</h2>
+      <ul id="log"></ul>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var view=$("view"),strip=$("strip"),screen=$("screen"),btn=$("btn"),micEl=$("mic"),rtEl=$("rt"),cam=$("cam");
+
+/* ---------- Zustand ---------- */
+var D=null,T=null,S=null;            // dictation, tts, sample
+var on=true, mode="idle";            // idle | ptt | rt
+var listening=false, starting=false, discard=false, buf="", partial="";
+var rtHold=false, rtTimer=null;
+var busy=false, ctrl=null, speaking=false;
+var call=null, callTimer=null, callStart=0, callName="";
+var camFront=false, volume=6;
+var history=[], links=[];
+var CONTACTS=[{name:"Anna Muster",nr:"+41 79 555 01 01"},{name:"Marco Rossi",nr:"+41 78 555 02 02"},{name:"Mama",nr:"+41 44 555 03 03"},{name:"Praxis Dr. Keller",nr:"+41 44 555 04 04"}];
+
+var HOME="# Bereit\n\nHalte den Knopf und sprich.\n\n**Probier zum Beispiel**\n\n- «Wie wird das Wetter morgen?»\n- «Schreib Anna, dass ich später komme.»\n- «Mach ein Foto.»\n- «Erklär mir, was VoLTE ist.»\n\n---\n\nDoppelklick startet den Echtzeit-Modus.";
+
+/* ---------- Protokoll ---------- */
+function log(msg){
+  var li=document.createElement("li"),t=document.createElement("time"),s=document.createElement("span");
+  var d=new Date();t.textContent=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2);
+  s.textContent=msg;li.appendChild(t);li.appendChild(s);
+  var ul=$("log");ul.insertBefore(li,ul.firstChild);
+  while(ul.children.length>50)ul.removeChild(ul.lastChild);
+}
+
+/* ---------- Markdown-Viewer ---------- */
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function inline(s){
+  s=s.replace(/!\[([^\]]*)\]\(([^)]*)\)/g,function(m,a){return '<span class="img">Foto: '+(a||"Bild")+' (simuliert)</span>'});
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,t,u){links.push({t:t,u:u});var n=links.length;return '<a data-l="'+n+'" role="link" tabindex="0">'+t+'<sup>['+n+']</sup></a>'});
+  s=s.replace(/`([^`]+)`/g,"<code>$1</code>");
+  s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+  return s;
+}
+function md(src){
+  links=[];
+  var L=esc(src).split(/\r?\n/),out=[],i=0,para=[];
+  function flush(){if(para.length){out.push("<p>"+inline(para.join(" "))+"</p>");para=[]}}
+  while(i<L.length){
+    var l=L[i];
+    if(/^```/.test(l)){flush();var c=[];i++;while(i<L.length&&!/^```/.test(L[i])){c.push(L[i]);i++}i++;out.push("<pre>"+c.join("\n")+"</pre>");continue}
+    var h=l.match(/^(#{1,3})\s+(.*)$/);
+    if(h){flush();out.push("<h"+h[1].length+">"+inline(h[2])+"</h"+h[1].length+">");i++;continue}
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){flush();out.push("<hr>");i++;continue}
+    if(/^\s*\|.*\|\s*$/.test(l)){flush();var rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i])){rows.push(L[i]);i++}
+      var t="<table>";rows.forEach(function(r,k){if(/^\s*\|[\s:|-]+\|\s*$/.test(r))return;var cells=r.trim().replace(/^\||\|$/g,"").split("|");var tag=k===0?"th":"td";
+        t+="<tr>"+cells.map(function(c){return "<"+tag+">"+inline(c.trim())+"</"+tag+">"}).join("")+"</tr>"});out.push(t+"</table>");continue}
+    if(/^\s*[-*]\s+/.test(l)){flush();var u=[];while(i<L.length&&/^\s*[-*]\s+/.test(L[i])){u.push("<li>"+inline(L[i].replace(/^\s*[-*]\s+/,""))+"</li>");i++}out.push("<ul>"+u.join("")+"</ul>");continue}
+    if(/^\s*\d+[.)]\s+/.test(l)){flush();var o=[];while(i<L.length&&/^\s*\d+[.)]\s+/.test(L[i])){o.push("<li>"+inline(L[i].replace(/^\s*\d+[.)]\s+/,""))+"</li>");i++}out.push("<ol>"+o.join("")+"</ol>");continue}
+    if(/^&gt;\s?/.test(l)){flush();var q=[];while(i<L.length&&/^&gt;\s?/.test(L[i])){q.push(L[i].replace(/^&gt;\s?/,""));i++}out.push("<blockquote>"+inline(q.join(" "))+"</blockquote>");continue}
+    if(/^\s*$/.test(l)){flush();i++;continue}
+    para.push(l.trim());i++;
+  }
+  flush();return out.join("");
+}
+function show(src,keepScroll){view.innerHTML=md(src);if(!keepScroll)view.scrollTop=0}
+function split(text){
+  var m=text.match(/^\s*-{3,}\s*$/m),say="",body=text;
+  if(m){say=text.slice(0,m.index);body=text.slice(m.index+m[0].length)}
+  else if(/^\s*SAY:/i.test(text)){var nl=text.indexOf("\n");say=nl<0?text:text.slice(0,nl);body=nl<0?"":text.slice(nl+1)}
+  say=say.replace(/^\s*SAY:\s*/i,"").trim();
+  return {say:say,body:body.replace(/^\s+/,"")};
+}
+
+/* ---------- Anzeige des Zustands ---------- */
+function ui(){
+  screen.classList.toggle("off",!on);
+  micEl.classList.toggle("on",listening&&on);
+  rtEl.textContent=mode==="rt"?"ECHTZEIT":"";rtEl.classList.toggle("on",mode==="rt");
+  var txt="";
+  if(on){
+    if(mode==="ptt")txt="● "+((buf+" "+partial).trim()||"Ich höre zu …");
+    else if(mode==="rt"&&listening)txt="● "+((buf+" "+partial).trim()||"Echtzeit: sprich einfach");
+    else if(busy)txt="… der Agent denkt";
+    else if(speaking)txt="♪ der Agent spricht";
+  }
+  strip.textContent=txt;strip.classList.toggle("show",!!txt);
+}
+function tick(){var d=new Date();$("clock").textContent=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+tick();setInterval(tick,15000);
+
+/* ---------- Sprache rein ---------- */
+function startDict(){
+  if(!D||listening||starting)return Promise.resolve(!!D&&listening);
+  starting=true;buf="";partial="";discard=false;
+  return D.start().then(function(){starting=false;return true}).catch(function(e){
+    starting=false;
+    if(e&&e.code==="not_granted"){D=null;note("Mikrofon abgelehnt. Nutze das Textfeld.")}
+    return false;
+  });
+}
+function stopDict(){
+  if(!D)return Promise.resolve();
+  return Promise.resolve().then(function(){return D.stop()}).catch(function(){});
+}
+function wireDict(){
+  D.onPartial(function(p){if(discard)return;partial=p.text||"";ui()});
+  D.onFinal(function(p){
+    if(discard)return;buf=(buf+" "+(p.text||"")).trim();partial="";ui();
+    if(mode==="rt"){clearTimeout(rtTimer);rtTimer=setTimeout(rtSend,900)}
+  });
+  D.onState(function(s){
+    listening=s.state==="listening";
+    if(!listening&&mode==="rt"&&!rtHold){mode="idle";log("Echtzeit-Modus beendet ("+(s.reason||"gestoppt")+")")}
+    ui();
+  });
+}
+function rtSend(){
+  var q=buf.trim();buf="";partial="";if(!q||mode!=="rt")return;
+  rtHold=true;
+  stopDict().then(function(){return ask(q)}).then(function(){
+    if(mode!=="rt"){rtHold=false;return}
+    return startDict().then(function(ok){
+      rtHold=false;
+      if(!ok){mode="idle";log("Echtzeit pausiert. Doppelklick zum Fortsetzen.");ui()}
+    });
+  });
+}
+
+/* ---------- Sprache raus ---------- */
+function speak(text){
+  if(!T||!text)return Promise.resolve();
+  speaking=true;ui();
+  return T.speak(text.slice(0,1900)).catch(function(e){if(e&&e.code==="not_granted")T=null}).then(function(){speaking=false;ui()});
+}
+function hush(){if(T&&speaking){try{T.stop()}catch(e){}}speaking=false}
+
+/* ---------- Werkzeuge des Agenten (simuliert) ---------- */
+function startCall(name,dir){
+  hush();call="active";callName=name;callStart=Date.now();clearInterval(callTimer);
+  function draw(){var s=Math.floor((Date.now()-callStart)/1000);show("# Im Gespräch\n\n**"+name+"**\n\n"+("0"+Math.floor(s/60)).slice(-2)+":"+("0"+s%60).slice(-2)+"\n\n---\n\n1× Klick legt auf.",true)}
+  draw();callTimer=setInterval(draw,1000);log((dir==="in"?"Anruf angenommen: ":"Anruf an ")+name+" (simuliert)");
+}
+function endCall(){clearInterval(callTimer);if(call){log("Anruf beendet");show("# Anruf beendet\n\n"+callName)}call=null}
+var TOOLS=[
+ {name:"contacts_lookup",description:"Sucht einen Kontakt im Adressbuch des Handys nach Namen. Gibt Name und Nummer zurück.",
+  inputSchema:{type:"object",properties:{name:{type:"string"}},required:["name"]},
+  execute:function(i){var n=String(i.name||"").toLowerCase();var hit=CONTACTS.filter(function(c){return c.name.toLowerCase().indexOf(n)>=0});log("Werkzeug: Kontakt suchen «"+i.name+"»");return {treffer:hit}}},
+ {name:"send_sms",description:"Sendet eine SMS. Nur aufrufen, nachdem der Nutzer den Text bestätigt hat.",
+  inputSchema:{type:"object",properties:{to:{type:"string"},text:{type:"string"}},required:["to","text"]},
+  execute:function(i){log("Werkzeug: SMS an "+i.to+": «"+i.text+"» (simuliert)");return {gesendet:true,simuliert:true}}},
+ {name:"phone_call",description:"Startet einen Anruf. Nur aufrufen, nachdem der Nutzer bestätigt hat.",
+  inputSchema:{type:"object",properties:{to:{type:"string"}},required:["to"]},
+  execute:function(i){setTimeout(function(){startCall(String(i.to),"out")},400);return {verbunden:true,simuliert:true}}},
+ {name:"take_photo",description:"Nimmt ein Foto mit der einen Kamera auf. Die Richtung (vorn oder hinten) hängt vom Drehkopf ab.",
+  inputSchema:{type:"object",properties:{}},
+  execute:function(){log("Werkzeug: Foto, Kamera zeigt nach "+(camFront?"vorn":"hinten")+" (simuliert)");return {ok:true,richtung:camFront?"vorn (Selfie)":"hinten",hinweis:"Zeige das Foto mit ![Foto](photo) an."}}},
+ {name:"device_status",description:"Liefert Uhrzeit, Datum, Netz, Lautstärke und Kamerarichtung des Geräts.",
+  inputSchema:{type:"object",properties:{}},
+  execute:function(){log("Werkzeug: Gerätestatus");return {zeit:new Date().toLocaleString("de-CH"),netz:"LTE (simuliert)",lautstaerke:volume+"/10",kamera:camFront?"vorn":"hinten",akku:"unbekannt, Powerbank meldet keinen Ladestand"}}},
+ {name:"set_volume",description:"Setzt die Lautstärke von 0 bis 10.",
+  inputSchema:{type:"object",properties:{level:{type:"number"}},required:["level"]},
+  execute:function(i){volume=Math.max(0,Math.min(10,Math.round(Number(i.level)||0)));log("Werkzeug: Lautstärke "+volume+"/10");return {lautstaerke:volume}}}
+];
+var INSTR=[
+"Du bist gu-agent, der Sprachassistent im GuMobile: ein Open-Source-Handy ohne Tastatur, mit einem Knopf, einer drehbaren Kamera und einem Touch-Display mit 320 x 480 Pixeln, das nur Markdown anzeigt. Der Nutzer spricht mit dir, der Text kommt aus einer Spracherkennung und kann kleine Fehler enthalten.",
+"Antworte auf Deutsch in Schweizer Schreibweise (kein Eszett), ausser der Nutzer spricht eine andere Sprache.",
+"FORMAT, strikt einhalten: Erste Zeile beginnt mit 'SAY: ' und enthält höchstens zwei kurze Sätze, die vorgelesen werden. Dann eine Zeile nur mit '---'. Danach folgt Markdown für das Display: eine kurze Überschrift mit #, kurze Listen statt langer Absätze, höchstens etwa 14 Zeilen, Tabellen mit höchstens zwei Spalten, keine HTML-Tags. Links als [Text](https://...), wenn sie nützen.",
+"Heikle Aktionen (SMS senden, anrufen): Zeige zuerst, was du tun würdest, und frage nach. Rufe das Werkzeug erst nach der Bestätigung des Nutzers auf. Kontakte suchst du mit contacts_lookup.",
+"Das ist ein Emulator: Die Werkzeuge sind simuliert, es gibt kein Internet. Wenn Live-Daten nötig wären (Wetter, Nachrichten, Fahrplan, Inhalt einer Webseite), gib ein plausibles Beispiel und schreibe als erste Displayzeile nach der Überschrift '*Beispieldaten (Emulator)*'. Erfinde keine echten Fakten als sicher.",
+"Nach take_photo zeigst du das Foto mit ![Foto](photo) an."
+].join("\n");
+
+/* ---------- Agent ---------- */
+function note(msg){log(msg)}
+function ask(text){
+  text=(text||"").trim();if(!text||!on)return Promise.resolve();
+  log("Du: «"+text+"»");
+  var low=text.toLowerCase().replace(/[.!?]/g,"").trim();
+  var lm=low.match(/link\s*(?:nummer\s*)?(\d+)/);
+  if(lm&&links[+lm[1]-1]){var k=links[+lm[1]-1];text="Öffne den Link «"+k.t+"» ("+k.u+") und zeige den Inhalt als Markdown."}
+  else if(/^(weiter|runter|nach unten)$/.test(low)){view.scrollBy({top:300,behavior:"smooth"});return Promise.resolve()}
+  else if(/^(zurück|hoch|nach oben)$/.test(low)){view.scrollBy({top:-300,behavior:"smooth"});return Promise.resolve()}
+  if(!S){show("# Kein Agent\n\nIn dieser Ansicht kann die Seite Claude nicht erreichen. Öffne den Emulator in Claude, im Browser Chrome oder in der Desktop-App.");return Promise.resolve()}
+  hush();if(ctrl){try{ctrl.abort()}catch(e){}}
+  ctrl=new AbortController();busy=true;ui();
+  var input=history.concat([{role:"user",content:text}]).map(function(m){return {role:m.role,content:m.content}});
+  input[0].content=INSTR+"\n\n---\n\nNutzer: "+input[0].content;
+  var mine=ctrl;
+  return S(input,{signal:ctrl.signal,cache:false,tools:TOOLS,onText:function(p){if(mine!==ctrl)return;var s=split(p.text||"");if(s.body&&!call)show(s.body,true)}})
+  .then(function(res){
+    if(mine!==ctrl)return;
+    busy=false;var full=(res&&res.text)||"";var s=split(full);
+    history.push({role:"user",content:text},{role:"assistant",content:full});
+    while(history.length>12)history.splice(0,2);
+    if(!call)show(s.body||s.say||"*(keine Antwort)*");
+    log("Agent: "+(s.say||"(nur Anzeige)"));ui();
+    return speak(s.say);
+  }).catch(function(e){
+    if(mine!==ctrl)return;busy=false;ui();
+    if(e&&e.name==="AbortError")return;
+    var c=e&&e.code;
+    if(c==="not_granted"){S=null;show("# Agent nicht erlaubt\n\nDu hast der Seite nicht erlaubt, Claude zu fragen. Lade die Seite neu, um es nochmals zu versuchen.")}
+    else if(c==="rate_limited")show("# Kurz warten\n\nZu viele Anfragen. Versuch es in einer Minute wieder.");
+    else show("# Fehler\n\nDie Anfrage hat nicht geklappt. Versuch es nochmals.");
+    log("Fehler: "+(c||(e&&e.message)||"unbekannt"));
+  });
+}
+
+/* ---------- Der eine Knopf ---------- */
+var pressed=false,t0=0,holding=false,holdTimer=null,seq=0,seqTimer=null;
+function down(){
+  if(pressed)return;pressed=true;t0=Date.now();btn.classList.add("down");
+  if(!on||mode==="rt"||call)return;
+  if(seq<=1)startDict();
+  if(seq===0){holdTimer=setTimeout(function(){
+    if(!pressed)return;holding=true;mode="ptt";hush();log("Knopf gehalten: Mikrofon offen");
+    if(!D)show("# Kein Mikrofon\n\nIn dieser Ansicht gibt es kein Mikrofon. Nutze das Textfeld «Statt sprechen» neben dem Gerät.",true);
+    ui();
+  },280)}
+}
+function up(){
+  if(!pressed)return;pressed=false;btn.classList.remove("down");clearTimeout(holdTimer);
+  if(holding){
+    holding=false;mode="idle";seq=0;ui();
+    stopDict().then(function(){var q=buf.trim();buf="";partial="";ui();
+      if(q)ask(q);else if(D)log("Nichts verstanden")});
+    return;
+  }
+  seq++;
+  if(on&&mode!=="rt"&&!call&&seq!==2){discard=true;stopDict()}
+  clearTimeout(seqTimer);seqTimer=setTimeout(resolve,420);
+}
+function resolve(){
+  var n=seq;seq=0;
+  if(n>=5){power();return}
+  if(!on)return;
+  if(n===1){
+    if(call==="ring"){startCall(callName,"in");return}
+    if(call==="active"){endCall();return}
+    if(speaking){hush();log("1× Klick: Vorlesen unterbrochen");ui();return}
+    if(busy&&ctrl){try{ctrl.abort()}catch(e){}busy=false;log("1× Klick: Anfrage abgebrochen");ui();return}
+    log("1× Klick: nichts zu tun");return;
+  }
+  if(n===2){
+    if(call)return;
+    if(mode==="rt"){mode="idle";clearTimeout(rtTimer);rtHold=false;discard=true;stopDict();log("Doppelklick: Echtzeit-Modus aus");ui();return}
+    if(!D){discard=true;show("# Kein Mikrofon\n\nDer Echtzeit-Modus braucht ein Mikrofon. In dieser Ansicht gibt es keines.");return}
+    discard=false;buf="";partial="";mode="rt";hush();log("Doppelklick: Echtzeit-Modus ein");ui();
+    if(!listening&&!starting)startDict().then(function(ok){if(!ok&&mode==="rt"){mode="idle";log("Mikrofon liess sich nicht öffnen");ui()}});
+    return;
+  }
+  discard=true;stopDict();
+}
+function power(){
+  if(on){
+    on=false;mode="idle";clearTimeout(rtTimer);rtHold=false;discard=true;stopDict();hush();
+    if(ctrl){try{ctrl.abort()}catch(e){}}busy=false;clearInterval(callTimer);call=null;
+    log("5× Klick: Ruhezustand");
+  }else{
+    on=true;show("# GuMobile\n\nStartet …");log("5× Klick: eingeschaltet");
+    setTimeout(function(){if(on&&!call)show(HOME)},700);
+  }
+  ui();
+}
+btn.addEventListener("pointerdown",function(e){e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch(x){}down()});
+btn.addEventListener("pointerup",function(e){e.preventDefault();up()});
+btn.addEventListener("pointercancel",up);
+btn.addEventListener("contextmenu",function(e){e.preventDefault()});
+btn.addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();e.stopPropagation();if(!e.repeat)down()}});
+btn.addEventListener("keyup",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();e.stopPropagation();up()}});
+document.addEventListener("keydown",function(e){
+  if(e.code!=="Space"||e.repeat)return;var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="BUTTON"||t.isContentEditable))return;
+  e.preventDefault();down();
+});
+document.addEventListener("keyup",function(e){
+  if(e.code!=="Space")return;var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="BUTTON"))return;
+  e.preventDefault();up();
+});
+
+/* ---------- Touch auf dem Display ---------- */
+function openLink(n){var k=links[n-1];if(!k)return;ask("Öffne Link "+n)}
+view.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-l]");if(a){e.preventDefault();openLink(+a.getAttribute("data-l"))}});
+view.addEventListener("keydown",function(e){if(e.key!=="Enter")return;var a=e.target.closest&&e.target.closest("a[data-l]");if(a)openLink(+a.getAttribute("data-l"))});
+
+/* ---------- Kamera, Emulator-Hilfen ---------- */
+cam.addEventListener("click",function(){
+  cam.classList.add("turn");
+  setTimeout(function(){camFront=!camFront;cam.classList.toggle("front",camFront);cam.classList.remove("turn");
+    cam.title="Kamera zeigt nach "+(camFront?"vorn":"hinten");log("Kamera gedreht: zeigt nach "+(camFront?"vorn":"hinten"))},180);
+});
+$("form").addEventListener("submit",function(e){e.preventDefault();var v=$("txt").value;$("txt").value="";
+  if(!on){log("Gerät ist aus. 5× klicken zum Einschalten.");return}ask(v)});
+$("ring").addEventListener("click",function(){
+  if(!on){log("Gerät ist aus. Im Ruhezustand würde ein Anruf es wecken.");on=true;ui()}
+  if(call)return;
+  if(mode==="rt"){mode="idle";discard=true;stopDict()}
+  hush();call="ring";callName=CONTACTS[Math.floor(Math.random()*CONTACTS.length)].name;
+  show("# Anruf\n\n**"+callName+"** ruft an.\n\n---\n\n1× Klick nimmt ab.");log("Eingehender Anruf: "+callName+" (simuliert)");
+  speak("Anruf von "+callName+".");
+});
+$("reset").addEventListener("click",function(){history=[];if(ctrl){try{ctrl.abort()}catch(e){}}busy=false;hush();clearInterval(callTimer);call=null;if(on)show(HOME);log("Gespräch zurückgesetzt");ui()});
+
+/* ---------- Start ---------- */
+show(HOME);ui();log("Emulator bereit");
+function boot(tries){
+  if(!(window.claude&&typeof window.claude.use==="function")){
+    if(tries>50){$("capnote").textContent="Diese Ansicht bietet weder Mikrofon noch Agent. Öffne den Emulator in Claude.";return}
+    setTimeout(function(){boot(tries+1)},200);return;
+  }
+  window.claude.use("sample").then(function(s){S=s||null;if(!S)log("Agent in dieser Ansicht nicht verfügbar")});
+  window.claude.use("tts").then(function(t){T=t||null;if(!T)log("Sprachausgabe hier nicht verfügbar, Antworten erscheinen nur als Text")});
+  window.claude.use("dictation").then(function(d){
+    D=d||null;
+    if(D){wireDict();$("capnote").textContent="Das echte Gerät hat kein Textfeld. Es ist hier zum schnellen Testen ohne Mikrofon."}
+    else{$("capnote").textContent="In dieser Ansicht gibt es kein Mikrofon (geht in Chrome und in der Desktop-App). Nutze das Textfeld, der Rest funktioniert gleich.";log("Mikrofon hier nicht verfügbar")}
+  });
+}
+boot(0);
+})();
+</script>
+</body>
+</html>

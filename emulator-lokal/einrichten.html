@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuMobile einrichten</title>
+<style>
+:root{--paper:#eef1ec;--panel:#fbfcfa;--ink:#17231d;--muted:#5b6a62;--line:#c5cec7;--ok:#1f6b45;--bad:#9a2f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:620px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:24px;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 22px}
+ol{list-style:none;padding:0;margin:0;counter-reset:s}
+ol>li{counter-increment:s;background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:16px 16px 16px 58px;margin:0 0 14px;position:relative}
+ol>li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-weight:700}
+h2{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px}
+.small{font-size:13.5px;color:var(--muted)}
+a.go,button{display:inline-block;font:inherit;font-weight:700;padding:11px 16px;min-height:46px;border:2px solid var(--ink);border-radius:5px;background:var(--ink);color:var(--panel);text-decoration:none;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+a.go:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #d9822b;outline-offset:2px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:5px;background:#fff;color:var(--ink)}
+#res{margin-top:14px;padding:12px 14px;border-radius:5px;border:2px solid var(--line);display:none}
+#res.ok{display:block;border-color:var(--ok);color:var(--ok)}
+#res.bad{display:block;border-color:var(--bad);color:var(--bad)}
+#now,#snow{font-weight:700}
+#qr{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:8px;width:260px;max-width:100%;display:none;margin:12px 0}
+#qr svg{display:block;width:100%;height:auto}
+h1.next{margin-top:38px}
+ul.steps{margin:0 0 10px;padding-left:20px}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>E-Mail verbinden</h1>
+<p class="sub">Stand jetzt: <span id="now">wird geprüft …</span></p>
+<ol>
+<li>
+<h2>App-Passwort bei Google erzeugen</h2>
+<p>Klick auf den Knopf, melde dich mit dem Konto an, das aufs GuMobile soll, gib als Namen «GuMobile» ein und klick auf «Erstellen». Google zeigt dir 16 Buchstaben. Kopiere sie.</p>
+<p><a class="go" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App-Passwort-Seite öffnen</a></p>
+<details><summary>Die Seite sagt, die Einstellung sei nicht verfügbar?</summary>
+<p class="small">Dann fehlt die Bestätigung in zwei Schritten (einschalten unter <a href="https://myaccount.google.com/signinoptions/two-step-verification" target="_blank" rel="noopener">myaccount.google.com</a>), oder es ist ein Firmenkonto, bei dem die Verwaltung App-Passwörter gesperrt hat. Im zweiten Fall geht dieser Weg nicht. Nimm ein privates Gmail-Konto oder melde es im Projekt.</p></details>
+</li>
+<li>
+<h2>Hier einfügen</h2>
+<form id="f" autocomplete="off">
+<label for="email">E-Mail-Adresse</label>
+<input id="email" type="email" required placeholder="du@gmail.com" autocomplete="off">
+<label for="pw">App-Passwort (die 16 Buchstaben, Leerzeichen sind egal)</label>
+<input id="pw" type="password" required autocomplete="new-password">
+<label for="name">Absendername (freiwillig)</label>
+<input id="name" type="text" autocomplete="off">
+<p style="margin-top:14px"><button id="go" type="submit">Verbinden und prüfen</button></p>
+</form>
+<div id="res" role="status" aria-live="polite"></div>
+<p class="small">Das Passwort geht nur an den Emulator auf diesem Computer und wird in der Datei <code>.env</code> gespeichert. Es wird nirgends angezeigt und an kein Sprachmodell geschickt.</p>
+</li>
+<li>
+<h2>Emulator neu laden</h2>
+<p>Danach <a href="/">zurück zum Emulator</a> und sagen: «Habe ich neue E-Mails?»</p>
+</li>
+</ol>
+<p class="small"><button id="rm" type="button" style="background:transparent;color:var(--ink)">E-Mail-Konto wieder entfernen</button></p>
+
+<h1 class="next">Signal verbinden</h1>
+<p class="sub">Stand jetzt: <span id="snow">wird geprüft …</span></p>
+<ol>
+<li>
+<h2>QR-Code anzeigen</h2>
+<p>GuMobile wird als zusätzliches Gerät an dein Signal-Konto gehängt, so wie Signal Desktop.</p>
+<p><button id="sgo" type="button">QR-Code anzeigen</button></p>
+<div id="qr" aria-label="QR-Code zum Verknüpfen"></div>
+<div id="sres" role="status" aria-live="polite" class="small"></div>
+</li>
+<li>
+<h2>Mit dem Handy scannen</h2>
+<ul class="steps"><li>Signal auf dem Handy öffnen</li><li>Einstellungen, dann «Gekoppelte Geräte»</li><li>«Neues Gerät koppeln» und den QR-Code scannen</li></ul>
+<p class="small">Der Code gilt nur kurz. Läuft er ab, klick nochmals auf «QR-Code anzeigen». Nachrichten von vor der Verknüpfung gibt Signal nicht an neue Geräte weiter; der Emulator sieht alles ab jetzt.</p>
+</li>
+</ol>
+<p class="small"><button id="srm" type="button" style="background:transparent;color:var(--ink)">Signal-Verknüpfung entfernen</button></p>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},res=$("res");
+function state(){
+  fetch("/einrichten/status").then(function(r){return r.json()}).then(function(s){
+    $("now").textContent=s.status==="verbunden"?("verbunden mit "+s.konto):(s.status==="fehler"?("Anmeldung abgelehnt für "+s.konto):"kein Konto verbunden");
+    if(s.konto&&!$("email").value)$("email").value=s.konto;
+  }).catch(function(){$("now").textContent="Server nicht erreichbar"});
+}
+function post(body){return fetch("/einrichten/mail",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+$("f").addEventListener("submit",function(e){
+  e.preventDefault();var b=$("go");b.disabled=true;b.textContent="Prüfe …";res.className="";
+  post({email:$("email").value,passwort:$("pw").value,name:$("name").value}).then(function(r){
+    if(r.verbunden){res.className="ok";res.textContent="Verbunden mit "+r.konto+". "+r.mails_im_posteingang+" Mails im Posteingang. Du kannst zum Emulator zurück.";$("pw").value=""}
+    else{res.className="bad";res.textContent="Nicht verbunden: "+(r.grund||r.fehler||"unbekannter Fehler")}
+  }).catch(function(){res.className="bad";res.textContent="Server nicht erreichbar."}).then(function(){b.disabled=false;b.textContent="Verbinden und prüfen";state()});
+});
+$("rm").addEventListener("click",function(){post({entfernen:true}).then(function(){res.className="ok";res.textContent="Konto entfernt.";state()})});
+state();
+
+var sTimer=null;
+function sShow(s){
+  var q=$("qr"),r=$("sres");
+  if(!s.installiert){$("snow").textContent="signal-cli ist nicht installiert";return}
+  if(s.zustand==="verbunden"){$("snow").textContent="verbunden mit "+(s.nummer||"deinem Konto");q.style.display="none";r.textContent=s.nummer?"Verknüpft. Du kannst zum Emulator zurück.":"";clearInterval(sTimer);sTimer=null;return}
+  $("snow").textContent="nicht verbunden";
+  if(s.zustand==="wartet"){
+    if(s.qr){q.innerHTML=s.qr;q.style.display="block";r.textContent="Warte auf den Scan …"}
+    else{q.style.display="none";r.textContent="QR-Code lässt sich nicht zeichnen (qrencode fehlt)."}
+  }else if(s.zustand==="fehler"){q.style.display="none";r.textContent="Nicht verknüpft: "+(s.grund||"unbekannter Fehler")+" Klick nochmals auf «QR-Code anzeigen».";clearInterval(sTimer);sTimer=null}
+  else if(s.zustand==="startet"){r.textContent="signal-cli startet …"}
+}
+function sPoll(){fetch("/einrichten/signal").then(function(r){return r.json()}).then(sShow).catch(function(){})}
+function sPost(body){return fetch("/einrichten/signal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+$("sgo").addEventListener("click",function(){
+  var b=$("sgo");b.disabled=true;b.textContent="Starte …";$("sres").textContent="signal-cli startet, das dauert ein paar Sekunden …";
+  sPost({}).then(sShow).catch(function(){$("sres").textContent="Server nicht erreichbar."}).then(function(){b.disabled=false;b.textContent="QR-Code anzeigen";if(!sTimer)sTimer=setInterval(sPoll,2500)});
+});
+$("srm").addEventListener("click",function(){sPost({entfernen:true}).then(function(x){$("sres").textContent=x.hinweis||"Entfernt.";$("qr").style.display="none";sPoll()})});
+sPoll();sTimer=setInterval(sPoll,2500);
+})();
+</script>
+</body>
+</html>

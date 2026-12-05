@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Anna Muster",
+    "telefon": "+41 79 555 01 01",
+    "email": "anna.muster@example.ch"
+  },
+  {
+    "name": "Marco Rossi",
+    "telefon": "+41 78 555 02 02",
+    "email": "marco.rossi@example.ch"
+  },
+  {
+    "name": "Mama",
+    "telefon": "+41 44 555 03 03",
+    "email": ""
+  },
+  {
+    "name": "Praxis Dr. Keller",
+    "telefon": "+41 44 555 04 04",
+    "email": "praxis@example.ch"
+  }
+]

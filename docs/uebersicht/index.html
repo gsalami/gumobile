@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuMobile Zero Bauteile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: Werkstattblatt. Raster-Papier, Mono-Beschriftung wie auf einer Platine, eine Spalte. */
+:root{
+  --paper:#eef1ec;
+  --panel:#fbfcfa;
+  --ink:#17231d;
+  --muted:#5b6a62;
+  --line:#c5cec7;
+  --pcb:#1c7a4c;
+  --copper:#b4601f;
+  --font-display:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1713;--panel:#17211c;--ink:#e4ebe6;--muted:#93a39a;--line:#2f3d36;--pcb:#4fc48a;--copper:#e39a5c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1713;--panel:#17211c;--ink:#e4ebe6;--muted:#93a39a;--line:#2f3d36;--pcb:#4fc48a;--copper:#e39a5c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;
+}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px;display:flex;flex-direction:column;gap:28px}
+header{background:var(--paper);padding:8px 0}
+.tag{font-family:var(--font-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--pcb)}
+h1{font-family:var(--font-display);font-weight:600;font-size:clamp(26px,5vw,38px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
+h2{font-family:var(--font-display);font-weight:600;font-size:19px;margin:0 0 4px;text-wrap:balance}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+figure{margin:0}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:70ch}
+.s{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
+.sp{fill:var(--paper);stroke:currentColor;stroke-width:1.5}
+.g{fill:var(--pcb);stroke:currentColor;stroke-width:1.5}
+.c{fill:var(--copper);stroke:currentColor;stroke-width:1.5}
+.d{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:5 4}
+.l{fill:none;stroke:currentColor;stroke-width:1.2}
+.t{font-family:var(--font-display);font-size:13px;font-weight:600;fill:currentColor}
+.u{font-family:var(--font-body);font-size:12px;fill:var(--muted)}
+.h{font-family:var(--font-display);font-size:12px;letter-spacing:.08em;fill:var(--pcb)}
+.w{font-family:var(--font-display);font-size:11px;fill:var(--copper);font-weight:600}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--font-display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n{font-family:var(--font-display);font-size:13px;color:var(--pcb);width:34px}
+td.p{font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:13px}
+tfoot td{font-weight:600;border-bottom:none}
+.chip{display:inline-block;font-family:var(--font-display);font-size:11px;padding:2px 8px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.have{color:var(--pcb)}
+.buy{color:var(--copper)}
+.other{color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.cols > div{min-width:0}
+ul{margin:6px 0 0;padding-left:18px}
+li{margin:3px 0}
+.note{font-size:14px;color:var(--muted)}
+a{color:inherit;text-decoration-color:var(--pcb);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--pcb);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="tag">GuMobile Zero · Open Source · Stand 5.12.2026</div>
+  <h1>Was wir alles brauchen</h1>
+  <p class="lead">Ein Sprach-Handy mit einem Knopf, einer drehbaren Kamera und einem Touch-Display, das Markdown anzeigt. Das Gehirn läuft beim Sprachmodell deiner Wahl, das Gerät hört, spricht, zeigt an und telefoniert.</p>
+</header>
+
+<section>
+  <h2>Das Gerät in Schichten</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 920 540" role="img" aria-label="Links das zusammengebaute Gerät von vorn, rechts die sieben Schichten von der Kamera oben bis zum gedruckten Gehäuse unten.">
+      <text class="h" x="60" y="34">ZUSAMMENGEBAUT</text>
+      <text class="h" x="400" y="34">AUSEINANDERGENOMMEN</text>
+
+      <!-- Vorderansicht -->
+      <path class="l" d="M118 62 A34 34 0 0 1 182 62"/>
+      <polygon points="182,62 172,58 178,52" fill="currentColor"/>
+      <text class="w" x="192" y="60">dreht 180°</text>
+      <rect class="s" x="110" y="72" width="80" height="42" rx="8"/>
+      <circle class="g" cx="150" cy="93" r="12"/>
+      <circle class="sp" cx="150" cy="93" r="5"/>
+      <rect class="s" x="60" y="112" width="180" height="386" rx="14"/>
+      <rect class="sp" x="76" y="136" width="148" height="222" rx="4"/>
+      <text class="t" x="88" y="162"># Wetter Zürich</text>
+      <text class="u" x="88" y="182">Heute 4°, bewölkt</text>
+      <text class="u" x="88" y="200">Morgen 6°, Regen</text>
+      <line class="l" x1="88" y1="214" x2="212" y2="214"/>
+      <text class="u" x="88" y="234">[1] Mehr anzeigen</text>
+      <line class="l" x1="110" y1="378" x2="190" y2="378"/>
+      <line class="l" x1="110" y1="386" x2="190" y2="386"/>
+      <line class="l" x1="110" y1="394" x2="190" y2="394"/>
+      <rect class="d" x="76" y="412" width="148" height="48" rx="4"/>
+      <text class="u" x="150" y="441" text-anchor="middle">Powerbank-Fach</text>
+      <circle cx="120" cy="478" r="2.5" fill="currentColor"/>
+      <circle cx="180" cy="478" r="2.5" fill="currentColor"/>
+      <rect class="c" x="240" y="200" width="11" height="52" rx="3"/>
+      <text class="w" x="260" y="222">der eine</text>
+      <text class="w" x="260" y="237">Knopf</text>
+      <rect class="sp" x="135" y="494" width="30" height="8" rx="2"/>
+      <text class="u" x="150" y="522" text-anchor="middle">USB zum Einrichten</text>
+
+      <!-- Schichten -->
+      <rect class="s" x="465" y="62" width="90" height="34" rx="8"/>
+      <circle class="g" cx="510" cy="79" r="9"/>
+      <line class="l" x1="555" y1="79" x2="642" y2="79"/>
+      <text class="t" x="650" y="76">1 Kamera im Drehkopf</text>
+      <text class="u" x="650" y="92">Camera Module 3, langes Flachkabel</text>
+
+      <rect class="sp" x="400" y="126" width="220" height="34" rx="4"/>
+      <line class="l" x1="620" y1="143" x2="642" y2="143"/>
+      <text class="t" x="650" y="140">2 Touch-Display 3,5 Zoll</text>
+      <text class="u" x="650" y="156">zeigt Markdown, wischen und tippen</text>
+
+      <rect class="s" x="400" y="190" width="220" height="34" rx="4"/>
+      <circle cx="420" cy="207" r="3" fill="currentColor"/>
+      <circle cx="600" cy="207" r="3" fill="currentColor"/>
+      <rect class="sp" x="480" y="199" width="60" height="16" rx="8"/>
+      <line class="l" x1="620" y1="207" x2="642" y2="207"/>
+      <text class="t" x="650" y="204">3 Audio-Platine</text>
+      <text class="u" x="650" y="220">zwei Mikrofone, Lautsprecher</text>
+
+      <rect class="g" x="400" y="254" width="220" height="34" rx="4"/>
+      <rect class="sp" x="492" y="262" width="36" height="18"/>
+      <line class="l" x1="620" y1="271" x2="642" y2="271"/>
+      <text class="t" x="650" y="268">4 Raspberry Pi Zero 2 W</text>
+      <text class="u" x="650" y="284">der Rechner, 512 MB RAM</text>
+
+      <rect class="s" x="400" y="318" width="220" height="34" rx="4"/>
+      <rect class="c" x="412" y="326" width="34" height="18" rx="2"/>
+      <path class="l" d="M600 318 v-10 h14"/>
+      <line class="l" x1="620" y1="335" x2="642" y2="335"/>
+      <text class="t" x="650" y="332">5 LTE-Modem mit SIM</text>
+      <text class="u" x="650" y="348">Quectel EG25-G, zwei Antennen</text>
+
+      <rect class="d" x="400" y="382" width="220" height="34" rx="4"/>
+      <line class="l" x1="620" y1="399" x2="642" y2="399"/>
+      <text class="t" x="650" y="396">6 Powerbank</text>
+      <text class="u" x="650" y="412">zum Einschieben, z.B. Chimpy</text>
+
+      <rect class="s" x="388" y="446" width="244" height="40" rx="12"/>
+      <rect class="c" x="632" y="456" width="9" height="20" rx="3"/>
+      <line class="l" x1="641" y1="466" x2="646" y2="466"/>
+      <text class="t" x="650" y="463">7 Gehäuse und Knopf</text>
+      <text class="u" x="650" y="479">3D-Druck in PETG, verschraubt</text>
+    </svg>
+    </div>
+    <figcaption>Die Schichten liegen im Gehäuse hintereinander. Die Kamera sitzt oben in einem Kopf, der sich nach vorn oder hinten drehen lässt. Masse und Form sind eine Skizze, das Gehäuse zeichnen wir erst, wenn die Teile vermessen sind.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Wie die Teile verbunden sind</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 920 410" role="img" aria-label="Der Pi Zero 2 W in der Mitte. Display, Audio, Kamera und Knopf hängen links daran, Powerbank, Einrichtungs-Anschluss und Modem rechts. Das Modem verbindet zum Sprachmodell ausserhalb des Geräts.">
+      <rect class="g" x="380" y="170" width="160" height="90" rx="6"/>
+      <text class="t" x="460" y="210" text-anchor="middle">Pi Zero 2 W</text>
+      <text class="u" x="460" y="230" text-anchor="middle" style="fill:currentColor">gu-agent, Viewer</text>
+
+      <rect class="s" x="40" y="40" width="180" height="50" rx="4"/>
+      <text class="t" x="52" y="61">Touch-Display</text><text class="u" x="52" y="78">Markdown-Viewer</text>
+      <rect class="s" x="40" y="130" width="180" height="50" rx="4"/>
+      <text class="t" x="52" y="151">Audio-Platine</text><text class="u" x="52" y="168">Mikrofone, Lautsprecher</text>
+      <rect class="s" x="40" y="220" width="180" height="50" rx="4"/>
+      <text class="t" x="52" y="241">Kamera</text><text class="u" x="52" y="258">mit Richtungs-Sensor</text>
+      <rect class="s" x="40" y="310" width="180" height="50" rx="4"/>
+      <text class="t" x="52" y="331">Knopf</text><text class="u" x="52" y="348">halten, Doppelklick, 5×</text>
+
+      <polyline class="l" points="220,65 340,65 340,185 380,185"/>
+      <polyline class="l" points="220,155 310,155 310,205 380,205"/>
+      <polyline class="l" points="220,245 310,245 310,225 380,225"/>
+      <polyline class="l" points="220,335 340,335 340,245 380,245"/>
+      <text class="w" x="228" y="59">SPI + I2C</text>
+      <text class="w" x="228" y="149">I2S</text>
+      <text class="w" x="228" y="239">CSI</text>
+      <text class="w" x="228" y="329">GPIO</text>
+
+      <rect class="d" x="700" y="40" width="180" height="50" rx="4"/>
+      <text class="t" x="712" y="61">Powerbank</text><text class="u" x="712" y="78">Strom für alles</text>
+      <rect class="s" x="700" y="130" width="180" height="50" rx="4"/>
+      <text class="t" x="712" y="151">Einrichtungs-USB</text><text class="u" x="712" y="168">Claude stellt per MCP ein</text>
+      <rect class="s" x="700" y="220" width="180" height="50" rx="4"/>
+      <text class="t" x="712" y="241">LTE-Modem + SIM</text><text class="u" x="712" y="258">Anrufe, SMS, Daten</text>
+      <rect class="d" x="700" y="330" width="180" height="50" rx="4"/>
+      <text class="t" x="712" y="351">Sprachmodell</text><text class="u" x="712" y="368">ChatGPT-Abo, API oder Server</text>
+
+      <polyline class="l" points="700,65 580,65 580,195 540,195"/>
+      <polyline class="l" points="700,155 620,155 620,215 540,215"/>
+      <polyline class="l" points="700,245 620,245 620,235 540,235"/>
+      <line class="l" x1="790" y1="270" x2="790" y2="330"/>
+      <text class="w" x="640" y="59">5 V</text>
+      <text class="w" x="640" y="149">UART</text>
+      <text class="w" x="640" y="239">USB</text>
+      <text class="w" x="800" y="305">LTE / WLAN</text>
+    </svg>
+    </div>
+    <figcaption>Der Pi ist die Zentrale, jedes Teil hat seinen eigenen Anschluss. Gestrichelt ist, was nicht fest eingebaut ist: die Powerbank zum Tauschen und das Sprachmodell, das über das Netz erreicht wird.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Stückliste</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th></th><th>Teil</th><th>Status</th><th>Preis</th></tr></thead>
+    <tbody>
+      <tr><td class="n">4</td><td><a href="https://www.digitec.ch/en/s1/product/raspberry-pi-zero-2-w-single-board-computer-kits-47938039">Raspberry Pi Zero 2 W</a><small>Digitec. Stiftleiste allenfalls selbst anlöten. Dein alter Zero dient zum Testen.</small></td><td><span class="chip have">geprüft</span></td><td class="p">CHF 28.50</td></tr>
+      <tr><td class="n">2</td><td><a href="https://www.waveshare.com/3.5inch-Capacitive-Touch-LCD.htm">Touch-Display 3,5 Zoll, kapazitiv, 320 × 480</a><small>Waveshare direkt, oder Opencircuit NL für EUR 29.50 ab 20.12.</small></td><td><span class="chip have">geprüft</span></td><td class="p">USD 18.99</td></tr>
+      <tr><td class="n">3</td><td><a href="https://www.berrybase.de/en/wm8960-hi-fi-stereo-sound-hat-fuer-raspberry-pi">Audio-Platine WM8960 mit Lautsprecher</a><small>BerryBase, an Lager. Zwei Mikrofone, Verstärker.</small></td><td><span class="chip have">geprüft</span></td><td class="p">EUR 20.00</td></tr>
+      <tr><td class="n">1</td><td><a href="https://www.digitec.ch/en/s1/product/raspberry-pi-camera-module-3-wide-angle-120-camera-electronics-modules-24041966">Raspberry Pi Camera Module 3 Weitwinkel</a><small>Digitec, an Lager</small></td><td><span class="chip have">geprüft</span></td><td class="p">CHF 36.00</td></tr>
+      <tr><td class="n">1</td><td><a href="https://www.digitec.ch/de/s1/product/raspberry-pi-rasp-cam-fpc-30-kamera-kabel-1x-csi-1x-csi-030-m-entwicklungsboard-zubehoer-39976873">Kamerakabel Standard auf Mini, 30 cm</a><small>Digitec. Lang genug für den Drehkopf.</small></td><td><span class="chip have">geprüft</span></td><td class="p">CHF 4.50</td></tr>
+      <tr><td class="n">5</td><td><a href="https://www.waveshare.com/EG25-G-mPCIe.htm">LTE-Modem Quectel EG25-G, Mini-PCIe</a><small>Waveshare, nur das Modul. Teurer als zuerst geschätzt.</small></td><td><span class="chip have">geprüft</span></td><td class="p">USD 79.99</td></tr>
+      <tr><td class="n">5</td><td>USB-Adapter mit SIM-Schacht, zwei Antennen, OTG-Adapter<small>macht aus der Steckkarte ein USB-Modem</small></td><td><span class="chip buy">Richtwert</span></td><td class="p">ca. 25</td></tr>
+      <tr><td class="n">5</td><td>Prepaid-SIM Swisscom und Sunrise<small>für den Anruf-Test, später Zweit-SIM zu deinem Abo</small></td><td><span class="chip buy">Richtwert</span></td><td class="p">20–40</td></tr>
+      <tr><td class="n">6</td><td>Powerbank<small>Chimpy ausleihen und vermessen. Bisheriges Modell 5'000 mAh.</small></td><td><span class="chip other">mieten</span></td><td class="p">Miete</td></tr>
+      <tr><td class="n">7</td><td>Gehäuse, Drehkopf, Knopfkappe<small>PETG-Filament, M2-Schrauben und Gewindeeinsätze</small></td><td><span class="chip other">selber drucken</span></td><td class="p">10–15</td></tr>
+      <tr><td class="n">7</td><td>Taster, Sensor, USB-Seriell-Wandler, microSD, Kabel<small>Kleinteile für Knopf, Einrichtungs-Anschluss und Verdrahtung</small></td><td><span class="chip buy">Richtwert</span></td><td class="p">ca. 30</td></tr>
+    </tbody>
+    <tfoot><tr><td></td><td>Total</td><td></td><td class="p">ca. CHF 270–310</td></tr></tfoot>
+  </table>
+  </div>
+  <p class="note">„Geprüft“ heisst: Preis am 5.12.2026 auf der verlinkten Shop-Seite gesehen. Dazu kommen etwa CHF 20–40 Versand, weil die Teile von Digitec, BerryBase und Waveshare kommen. Zum Anfangen reichen die Teile 1 bis 4 und die Kleinteile, zusammen etwa CHF 145.</p>
+</section>
+
+<section>
+  <div class="cols">
+    <div>
+      <h2>Software</h2>
+      <ul>
+        <li><strong>gu-agent:</strong> leichte Agent-Harness auf dem Pi, Modell-Anbieter einstellbar</li>
+        <li><strong>Markdown-Viewer:</strong> zeigt jede Antwort an, Links zum Antippen</li>
+        <li><strong>Sprache:</strong> Aufnahme per Knopf, Echtzeit-Modus per Doppelklick</li>
+        <li><strong>gu-setup:</strong> MCP-Server für die Einrichtung per USB</li>
+        <li><strong>Telefon:</strong> Anrufe und SMS über das Modem</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Werkzeug</h2>
+      <ul>
+        <li>3D-Drucker oder Makerspace</li>
+        <li>Lötkolben, feine Spitze</li>
+        <li>Multimeter</li>
+        <li>Steckbrett und Jumperkabel für den Tischaufbau</li>
+        <li>Kleine Schraubenzieher, Pinzette</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Stand der offenen Punkte</h2>
+      <ul>
+        <li><strong>Pins:</strong> geklärt. Display und Audio passen nebeneinander.</li>
+        <li><strong>ChatGPT-Abo:</strong> Anmeldung per Gerätecode geht. Echtzeit-Modus braucht vermutlich einen API-Schlüssel.</li>
+        <li><strong>Chimpy:</strong> 5'000 mAh. Masse und Strom noch am Gerät messen.</li>
+        <li><strong>Anrufe über VoLTE:</strong> nur mit echter SIM testbar.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Geheimnisse
+.env
+.env.*
+*.key
+*.pem
+
+# Persoenliche Daten des Emulators: Kontakte, Mails, Verlauf, Fotos, Signal
+emulator-lokal/daten/
+emulator-lokal/claude-arbeitsordner/
+
+# Python, macOS, Editor
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
