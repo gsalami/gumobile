@@ -39,6 +39,15 @@ settings:
   token_rotation_enabled: false
 """
 
+SCOPES = ["channels:read", "groups:read", "im:read", "mpim:read", "channels:history", "groups:history", "im:history",
+          "mpim:history", "users:read", "chat:write", "im:write", "search:read", "files:write"]
+# Dieselbe Vorlage als JSON: Der Manifest-Editor von Slack oeffnet mit dem Reiter JSON.
+MANIFEST_JSON = json.dumps({
+    "display_information": {"name": "GuMobile", "description": "Slack per Stimme vom GuMobile aus"},
+    "oauth_config": {"scopes": {"user": SCOPES}},
+    "settings": {"org_deploy_enabled": False, "socket_mode_enabled": False, "token_rotation_enabled": False},
+}, indent=2, ensure_ascii=False)
+
 _cache = {"users": (0, {}), "convs": (0, []), "auth": (0, None), "token": ""}
 
 

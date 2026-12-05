@@ -1093,7 +1093,7 @@ class H(BaseHTTPRequestHandler):
         elif path == "/einrichten/signal":
             self.send(200, json.dumps(gu_signal.link_status(), ensure_ascii=False))
         elif path == "/einrichten/slack":
-            self.send(200, json.dumps(dict(gu_slack.test(), vorlage=gu_slack.MANIFEST), ensure_ascii=False))
+            self.send(200, json.dumps(dict(gu_slack.test(), vorlage=gu_slack.MANIFEST_JSON, vorlage_yaml=gu_slack.MANIFEST), ensure_ascii=False))
         elif path == "/instructions":
             self.send(200, json.dumps({"instructions": instructions()}, ensure_ascii=False))
         elif path == "/config":

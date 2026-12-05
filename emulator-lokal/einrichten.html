@@ -92,13 +92,17 @@ summary{cursor:pointer;font-weight:700}
 <li>
 <h2>Vorlage kopieren</h2>
 <p>Die Vorlage beschreibt eine kleine Slack-App, die in deinem Namen lesen, suchen und schreiben darf.</p>
-<textarea id="mf" readonly rows="6" aria-label="App-Vorlage"></textarea>
-<p style="margin-top:10px"><button id="mcopy" type="button">Vorlage kopieren</button></p>
+<textarea id="mf" readonly rows="6" aria-label="App-Vorlage als JSON"></textarea>
+<p style="margin-top:10px"><button id="mcopy" type="button">Vorlage kopieren</button> <button id="ycopy" type="button" style="background:transparent;color:var(--ink)">als YAML kopieren</button></p>
+<p class="small">Die Vorlage ist JSON und passt in den Reiter «JSON», mit dem Slack den Editor öffnet. Für den Reiter «YAML» nimm den zweiten Knopf. Was im Editor steht, zuerst ganz löschen.</p>
 </li>
 <li>
 <h2>App in Slack anlegen</h2>
+<p><b>Du hast schon eine App angelegt?</b> Dann öffne sie auf <a href="https://api.slack.com/apps" target="_blank" rel="noopener">api.slack.com/apps</a>, links «App Manifest», alles im Editor markieren und löschen, Vorlage einfügen, «Save Changes».</p>
+<p><b>Noch keine App?</b></p>
 <p><a class="go" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener">Slack-App-Seite öffnen</a></p>
-<ul class="steps"><li>«From a manifest» wählen (auf Deutsch «Aus einem Manifest»)</li><li>deinen Workspace wählen, «Next»</li><li>Reiter «YAML» wählen, den Inhalt löschen, die Vorlage einfügen, «Next», dann «Create»</li><li>«Install to Workspace» klicken und «Zulassen»</li></ul>
+<ul class="steps"><li>«From a manifest» wählen. Slack bietet daneben auch Agenten und MCP an, die brauchst du hier nicht</li><li>deinen Workspace wählen, «Next»</li><li>alles im Editor löschen, die Vorlage einfügen, «Next», dann «Create»</li></ul>
+<p><b>Danach in beiden Fällen:</b> links «Install App» öffnen, «Install to Workspace» klicken und zulassen.</p>
 </li>
 <li>
 <h2>Token einfügen</h2>
@@ -155,16 +159,17 @@ $("sgo").addEventListener("click",function(){
 $("srm").addEventListener("click",function(){sPost({entfernen:true}).then(function(x){$("sres").textContent=x.hinweis||"Entfernt.";$("qr").style.display="none";sPoll()})});
 sPoll();sTimer=setInterval(sPoll,2500);
 
+var yamlText="";
+function copyText(t,btn,label){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove()}).then(function(){btn.textContent="Kopiert";setTimeout(function(){btn.textContent=label},1500)})}
 function lShow(s){
   if(s.vorlage&&!$("mf").value)$("mf").value=s.vorlage;
+  if(s.vorlage_yaml)yamlText=s.vorlage_yaml;
   $("lnow").textContent=s.verbunden?("verbunden als "+s.nutzer+" in "+s.workspace):"nicht verbunden";
 }
 function lState(){fetch("/einrichten/slack").then(function(r){return r.json()}).then(lShow).catch(function(){})}
 function lPost(body){return fetch("/einrichten/slack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
-$("mcopy").addEventListener("click",function(){
-  var m=$("mf");m.select();
-  (navigator.clipboard?navigator.clipboard.writeText(m.value):Promise.reject()).catch(function(){document.execCommand("copy")}).then(function(){$("mcopy").textContent="Kopiert";setTimeout(function(){$("mcopy").textContent="Vorlage kopieren"},1500)});
-});
+$("mcopy").addEventListener("click",function(){copyText($("mf").value,$("mcopy"),"Vorlage kopieren")});
+$("ycopy").addEventListener("click",function(){copyText(yamlText,$("ycopy"),"als YAML kopieren")});
 $("lf").addEventListener("submit",function(ev){
   ev.preventDefault();var b=$("lgo");b.disabled=true;b.textContent="Prüfe …";
   lPost({token:$("ltok").value}).then(function(r){
