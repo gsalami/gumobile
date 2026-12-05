@@ -30,6 +30,7 @@ input{width:100%;font:inherit;padding:10px 12px;border:2px solid var(--ink);bord
 #qr svg{display:block;width:100%;height:auto}
 h1.next{margin-top:38px}
 ul.steps{margin:0 0 10px;padding-left:20px}
+textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;border:2px solid var(--ink);border-radius:5px;background:#fff;color:var(--ink);resize:vertical}
 details{margin-top:8px}
 summary{cursor:pointer;font-weight:700}
 </style>
@@ -84,6 +85,34 @@ summary{cursor:pointer;font-weight:700}
 </li>
 </ol>
 <p class="small"><button id="srm" type="button" style="background:transparent;color:var(--ink)">Signal-Verknüpfung entfernen</button></p>
+
+<h1 class="next">Slack verbinden</h1>
+<p class="sub">Stand jetzt: <span id="lnow" style="font-weight:700">wird geprüft …</span></p>
+<ol>
+<li>
+<h2>Vorlage kopieren</h2>
+<p>Die Vorlage beschreibt eine kleine Slack-App, die in deinem Namen lesen, suchen und schreiben darf.</p>
+<textarea id="mf" readonly rows="6" aria-label="App-Vorlage"></textarea>
+<p style="margin-top:10px"><button id="mcopy" type="button">Vorlage kopieren</button></p>
+</li>
+<li>
+<h2>App in Slack anlegen</h2>
+<p><a class="go" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener">Slack-App-Seite öffnen</a></p>
+<ul class="steps"><li>«From a manifest» wählen (auf Deutsch «Aus einem Manifest»)</li><li>deinen Workspace wählen, «Next»</li><li>Reiter «YAML» wählen, den Inhalt löschen, die Vorlage einfügen, «Next», dann «Create»</li><li>«Install to Workspace» klicken und «Zulassen»</li></ul>
+</li>
+<li>
+<h2>Token einfügen</h2>
+<p>Links im Menü «OAuth &amp; Permissions» öffnen und das <b>User OAuth Token</b> kopieren. Es beginnt mit <code>xoxp-</code>.</p>
+<form id="lf" autocomplete="off">
+<label for="ltok">User OAuth Token</label>
+<input id="ltok" type="password" required autocomplete="new-password" placeholder="xoxp-…">
+<p style="margin-top:14px"><button id="lgo" type="submit">Verbinden und prüfen</button></p>
+</form>
+<div id="lres" role="status" aria-live="polite" class="small"></div>
+<p class="small">Das Token geht nur an den Emulator auf diesem Computer und wird in <code>.env</code> gespeichert.</p>
+</li>
+</ol>
+<p class="small"><button id="lrm" type="button" style="background:transparent;color:var(--ink)">Slack-Token entfernen</button></p>
 </main>
 <script>
 (function(){
@@ -125,6 +154,26 @@ $("sgo").addEventListener("click",function(){
 });
 $("srm").addEventListener("click",function(){sPost({entfernen:true}).then(function(x){$("sres").textContent=x.hinweis||"Entfernt.";$("qr").style.display="none";sPoll()})});
 sPoll();sTimer=setInterval(sPoll,2500);
+
+function lShow(s){
+  if(s.vorlage&&!$("mf").value)$("mf").value=s.vorlage;
+  $("lnow").textContent=s.verbunden?("verbunden als "+s.nutzer+" in "+s.workspace):"nicht verbunden";
+}
+function lState(){fetch("/einrichten/slack").then(function(r){return r.json()}).then(lShow).catch(function(){})}
+function lPost(body){return fetch("/einrichten/slack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+$("mcopy").addEventListener("click",function(){
+  var m=$("mf");m.select();
+  (navigator.clipboard?navigator.clipboard.writeText(m.value):Promise.reject()).catch(function(){document.execCommand("copy")}).then(function(){$("mcopy").textContent="Kopiert";setTimeout(function(){$("mcopy").textContent="Vorlage kopieren"},1500)});
+});
+$("lf").addEventListener("submit",function(ev){
+  ev.preventDefault();var b=$("lgo");b.disabled=true;b.textContent="Prüfe …";
+  lPost({token:$("ltok").value}).then(function(r){
+    if(r.verbunden){$("lres").textContent="Verbunden als "+r.nutzer+" in "+r.workspace+". Du kannst zum Emulator zurück.";$("ltok").value=""}
+    else $("lres").textContent="Nicht verbunden: "+(r.grund||"unbekannter Fehler");
+  }).catch(function(){$("lres").textContent="Server nicht erreichbar."}).then(function(){b.disabled=false;b.textContent="Verbinden und prüfen";lState()});
+});
+$("lrm").addEventListener("click",function(){lPost({entfernen:true}).then(function(){$("lres").textContent="Token entfernt. In Slack kannst du die App unter api.slack.com/apps löschen.";lState()})});
+lState();
 })();
 </script>
 </body>

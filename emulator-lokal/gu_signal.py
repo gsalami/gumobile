@@ -210,8 +210,15 @@ def unlink():
 
 
 # ---------- Namen ----------
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
 def norm(num):
-    return re.sub(r"[^\d+]", "", str(num or ""))
+    """Telefonnummer vereinheitlichen. Eine Signal-UUID (Kontakt ohne sichtbare Nummer) bleibt, wie sie ist."""
+    v = str(num or "").strip()
+    if UUID_RE.match(v):
+        return v.lower()
+    return re.sub(r"[^\d+]", "", v)
 
 
 def contacts():
@@ -223,9 +230,13 @@ def contacts():
     if rc == 0:
         try:
             for c in json.loads(txt or "[]"):
-                num = c.get("number")
+                if c.get("isBlocked") or c.get("unregistered"):
+                    continue
+                num = c.get("number") or c.get("uuid")
                 prof = c.get("profile") or {}
-                name = (c.get("name") or " ".join(x for x in (prof.get("givenName"), prof.get("familyName")) if x)).strip()
+                join = lambda *p: " ".join(str(x).strip() for x in p if x and str(x).strip())
+                name = (join(c.get("name")) or join(c.get("nickName")) or join(c.get("nickGivenName"), c.get("nickFamilyName"))
+                        or join(c.get("givenName"), c.get("familyName")) or join(prof.get("givenName"), prof.get("familyName")))
                 if num and name:
                     out[norm(num)] = name
         except Exception:
@@ -289,7 +300,7 @@ def parse(lines, chats, names=None, gruppen=None):
             env = json.loads(line).get("envelope") or {}
         except Exception:
             continue
-        src = env.get("sourceNumber") or env.get("source") or ""
+        src = env.get("sourceNumber") or env.get("sourceUuid") or env.get("source") or ""
         dm = env.get("dataMessage")
         sent = (env.get("syncMessage") or {}).get("sentMessage")
         msg, incoming = (dm, True) if dm else (sent, False)
@@ -308,7 +319,7 @@ def parse(lines, chats, names=None, gruppen=None):
         if gid:
             _add(chats, "g:" + gid, gi.get("groupName") or gruppen.get(gid) or "Gruppe", entry, incoming, gruppe=True)
         else:
-            other = src if incoming else (msg.get("destinationNumber") or msg.get("destination") or "")
+            other = src if incoming else (msg.get("destinationNumber") or msg.get("destinationUuid") or msg.get("destination") or "")
             if not other:
                 continue
             name = names.get(norm(other)) or (env.get("sourceName") if incoming else "") or other
@@ -380,9 +391,28 @@ def chats_list(query=""):
                     "letzte": {k: last.get(k) for k in ("von", "zeit", "text")}})
     out.sort(key=lambda c: c["letzte"].get("zeit") or "", reverse=True)
     res = {"konto": account(), "anzahl": len(out), "chats": out[:20]}
-    if not chats:
-        res["hinweis"] = "Noch keine Nachrichten seit der Verknuepfung. Aeltere Nachrichten gibt Signal an verknuepfte Geraete nicht weiter."
+    res["hinweis"] = ("Hier stehen nur Unterhaltungen mit Nachrichten seit der Verknuepfung; aeltere gibt Signal nicht weiter. "
+                      "Schreiben geht an jeden Signal-Kontakt: suche ihn mit signal_contacts.")
     return res
+
+
+def contacts_search(query=""):
+    """Signal-Kontakte und Gruppen nach Namen durchsuchen. Leere Suche liefert nur die Anzahl und die Gruppen."""
+    q = str(query or "").strip().lower()
+    names = contacts()
+    grp = groups()
+    out = {"anzahl_kontakte": len(names), "anzahl_gruppen": len(grp)}
+    if not q:
+        out["gruppen"] = sorted(grp.values(), key=str.lower)[:40]
+        out["hinweis"] = "Fuer Personen einen Namen oder Namensteil als query angeben."
+        return out
+    words = q.split()
+    hit = sorted({n for n in names.values() if all(w in n.lower() for w in words)}, key=str.lower)
+    out["kontakte"] = hit[:30]
+    out["gruppen"] = sorted([g for g in grp.values() if all(w in g.lower() for w in words)], key=str.lower)[:20]
+    if not hit and not out["gruppen"]:
+        out["hinweis"] = "Kein Signal-Kontakt mit diesem Namen. Vielleicht anders geschrieben."
+    return out
 
 
 def chat_read(name, anzahl=10):
@@ -414,7 +444,8 @@ def resolve(to):
     low = to.lower()
     hit = [(num, name) for num, name in contacts().items() if name.lower() == low]
     if not hit:
-        hit = [(num, name) for num, name in contacts().items() if low and low in name.lower()]
+        words = low.split()
+        hit = [(num, name) for num, name in contacts().items() if words and all(w in name.lower() for w in words)]
     if len(hit) == 1:
         return hit[0][0], hit[0][1], [hit[0][0]]
     if len(hit) > 1:
@@ -422,7 +453,7 @@ def resolve(to):
     for gid, gname in groups().items():
         if gname.lower() == low:
             return "g:" + gid, gname, ["-g", gid]
-    if re.match(r"^\+\d{6,15}$", norm(to)):
+    if re.match(r"^\+\d{6,15}$", norm(to)) and not UUID_RE.match(to):
         return norm(to), norm(to), [norm(to)]
     return None, None, "Kein Signal-Chat und kein Kontakt mit Nummer unter diesem Namen."
 

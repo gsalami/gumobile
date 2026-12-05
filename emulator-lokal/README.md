@@ -34,6 +34,7 @@ Es braucht nur Python 3, keine Installation von Paketen.
 - **Aus Dateien:** Adressbuch `daten/kontakte.json`. Der Agent legt Kontakte per Stimme oder Tastatur an, ändert und löscht sie.
 - **E-Mail, echt:** Empfang über IMAP, Versand über SMTP, sobald ein Konto eingerichtet ist (siehe unten). Entwürfe liegen lokal in `daten/entwuerfe.json`. Vor jedem echten Senden und Löschen fragt das Display nach, zusätzlich zur Rückfrage des Agenten.
 - **Signal, echt:** über signal-cli als verknüpftes Gerät. Verknüpfen per QR-Code auf http://localhost:8765/einrichten (braucht `brew install signal-cli qrencode`). Chats lesen, Nachrichten und Fotos senden; vor jedem Senden fragt das Display. Nachrichten von vor der Verknüpfung gibt Signal nicht weiter.
+- **Slack, echt:** Kanäle und Direktnachrichten lesen, durchsuchen und in deinem Namen schreiben, auch mit Foto. Einrichten auf http://localhost:8765/einrichten: App-Vorlage in Slack einfügen, App installieren, das Token (`xoxp-…`) eintragen. Vor jedem Senden fragt das Gerät.
 - **Fotos:** «Mach ein Foto» nimmt mit der Webcam auf und speichert in `daten/fotos/`. Verschicken als Anhang per E-Mail oder über Signal.
 - **Simuliert:** Anrufe und SMS (kein SIM-Modul im Emulator).
 
@@ -92,6 +93,7 @@ Danach kannst du Claude sagen: «Leg in GuMobile den Kontakt Peter Beispiel mit 
 - `gu_claude.py`: Brücke zu Claude Code.
 - `gu_mail.py`: IMAP und SMTP. `mail_einrichten.py`: Konto einrichten.
 - `gu_signal.py`: Signal über signal-cli.
+- `gu_slack.py`: Slack über die Web API.
 - `daten/`: deine eigenen Daten (Kontakte, Entwürfe, Verlauf, Fotos, Signal). Der Ordner wird nie ins Repo übernommen.
 - `beispieldaten/`: erfundene Kontakte, Mails und Chats für die Demo (`GU_DEMO=1`).
 

@@ -331,6 +331,13 @@ Die Einkaufsliste mit Shops und Preisen liegt in `docs/EINKAUFSLISTE.md`.
 - **Öffentliches Open-Source-Repo** mit Emulator, Roadmap, Einkaufsliste und Bauanleitung (`docs/HARDWARE.md`). Persönliche Daten liegen nur in `emulator-lokal/daten/` und `.env` und sind ausgeschlossen.
 - **Stand Emulator v0.11.**
 
+## Entscheide 5. Dezember, 16:20: Bestätigung von Hand, Slack
+
+- **Der Agent weiss, dass er auf die Bestätigung wartet.** Heikle Werkzeuge kehren sofort mit "wartet auf Bestätigung" zurück. Bestätigt wird von Hand, per Tipp aufs Display oder mit einem Klick auf den Knopf, und erst dann meldet der Agent das Ergebnis. Bewusst nicht per Stimme, damit das Sprachmodell nicht selbst bestätigen kann.
+- **Slack.** Eigene Slack-App mit Nutzer-Token: Kanäle und Direktnachrichten lesen, durchsuchen, im eigenen Namen schreiben, Fotos anhängen. Einrichtung über eine App-Vorlage zum Einfügen und ein Token-Feld.
+- **Repo öffentlich:** https://github.com/gsalami/gumobile
+- **Stand Emulator v0.13.**
+
 ## Quellen
 - Pins Audio-Platine: https://www.waveshare.com/wiki/WM8960_Audio_HAT
 - PicoClaw Anmeldung: https://www.mintlify.com/sipeed/picoclaw/commands/auth ; OpenClaw: https://docs.openclaw.ai/providers/openai/authentication

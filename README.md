@@ -25,12 +25,13 @@
 | Adressbuch anlegen, ändern, durchsuchen | läuft, lokal gespeichert |
 | E-Mail lesen, schreiben, senden, Foto anhängen | läuft über IMAP und SMTP mit eigenem Konto |
 | Signal lesen und senden, auch Fotos | läuft über signal-cli als verknüpftes Gerät |
+| Slack lesen, durchsuchen, schreiben | läuft über eine eigene Slack-App mit Nutzer-Token |
 | Claude Code per Stimme bedienen | läuft auf dem Computer, standardmässig nur lesend |
 | Verlauf aller Gespräche, durchsuchbar nach Datum | läuft, lokal gespeichert |
 | Stimme und Persönlichkeit wechseln | läuft |
 | Anrufe und SMS | simuliert, braucht das Modem am echten Gerät |
 
-Vor jedem echten Senden oder Löschen fragt der Agent nach, und das Display verlangt zusätzlich einen Tipp.
+Vor jedem echten Senden oder Löschen fragt der Agent nach, und das Gerät verlangt zusätzlich eine Bestätigung von Hand: ein Tipp aufs Display oder ein Klick auf den Knopf.
 
 ## Schnellstart Emulator
 

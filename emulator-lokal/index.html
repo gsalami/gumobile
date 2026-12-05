@@ -139,7 +139,7 @@ button.act:hover{background:var(--paper)}
 <body>
 <main>
 <header>
-  <div class="tag">GuMobile Zero · Emulator v0.12 lokal</div>
+  <div class="tag">GuMobile Zero · Emulator v0.13 lokal</div>
   <h1>Das Handy mit einem Knopf</h1>
   <p class="lead">Echte Stimme über die OpenAI Realtime API und echtes Internet für Wetter, Suche und Webseiten. Adressbuch und E-Mails öffnest du per Stimme und tippst sie auf dem Display an. Anrufe, SMS und das Senden von Mails sind simuliert.</p>
 </header>
@@ -487,6 +487,11 @@ async function runTool(name,a){
       return gate("Signal senden?","An: "+sg.an+(sg.anhang?"\nAnhang: "+sg.anhang:"")+"\n\n"+(sg.text||""),"Senden","Signal an "+sg.an+" senden",function(){return serverTool("signal_send",a)});
     }
   }
+  if(name==="slack_send"){
+    var sl=await serverTool("slack_preview",a);
+    if(sl.fehler)return sl;
+    return gate("Slack senden?","An: "+sl.an+(sl.anhang?"\nAnhang: "+sl.anhang:"")+"\n\n"+(sl.text||""),"Senden","Slack an "+sl.an+" senden",function(){return serverTool("slack_send",a)});
+  }
   if(name==="mail_delete"&&/^[ig]mail-\d+$/.test(String(a.id||""))){
     log("Display fragt: E-Mail in den Papierkorb?");
     return gate("E-Mail löschen?","Die E-Mail wird in den Papierkorb deines Kontos verschoben.","Löschen","E-Mail löschen",function(){return serverTool("mail_delete",a)});
@@ -598,6 +603,7 @@ function openLink(n){
   var k=links[n-1];if(!k)return;var u=k.u;
   if(/^tel:/i.test(u)){log("Nummer angetippt: "+k.t);startCall(k.t+" ("+u.slice(4)+")","out");return}
   if(/^mail:/i.test(u)){log("E-Mail angetippt: "+k.t);say("Öffne die E-Mail mit der id "+u.slice(5)+".",true);return}
+  if(/^slack:/i.test(u)){var sk=decodeURIComponent(u.slice(6));log("Slack angetippt: "+sk);say("Öffne auf Slack "+sk+".",true);return}
   if(/^signal:/i.test(u)){var sn=decodeURIComponent(u.slice(7));log("Signal-Chat angetippt: "+sn);say("Öffne den Signal-Chat mit "+sn+".",true);return}
   if(/^mailto:/i.test(u)){log("Adresse angetippt: "+k.t);say("Ich möchte eine E-Mail an "+u.slice(7)+" schreiben. Frag mich nach dem Inhalt.",true);return}
   log("Link angetippt: "+k.t);say("Öffne diesen Link und zeig mir das Wichtigste: "+u,true);
