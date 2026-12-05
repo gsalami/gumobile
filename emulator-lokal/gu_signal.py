@@ -444,10 +444,14 @@ def send(to, text, foto=None):
     k, name, args = resolve(to)
     if k is None:
         return {"fehler": args}
-    cmd = ["send", "-m", text]
+    # Reihenfolge wichtig: -a nimmt beliebig viele Werte und wuerde einen Empfaenger dahinter als Anhang lesen.
+    cmd = ["send"]
+    if text:
+        cmd += ["-m", text]
+    cmd += args
     if foto:
         cmd += ["-a", foto]
-    rc, out, err = run(cmd + args, timeout=90)
+    rc, out, err = run(cmd, timeout=120)
     if rc != 0:
         return {"fehler": "Nicht gesendet: " + (err.strip().splitlines() or ["signal-cli meldet einen Fehler."])[-1][:200]}
     entry = {"von": "ich", "zeit": time.strftime("%Y-%m-%d %H:%M"), "text": text}
