@@ -341,6 +341,11 @@ def tool_history_delete(args):
 
 def session_config(with_transcription=True):
     audio_in = {"turn_detection": None}
+    # Geraeuschfilter vor der Spracherkennung, damit Laerm den Agenten nicht unterbricht.
+    # GU_NOISE: far_field (Standard, Mikrofon mit Abstand), near_field (Headset) oder aus.
+    noise = os.environ.get("GU_NOISE", "far_field")
+    if noise in ("far_field", "near_field"):
+        audio_in["noise_reduction"] = {"type": noise}
     if with_transcription and TRANSCRIBE:
         audio_in["transcription"] = {"model": TRANSCRIBE}
     return {

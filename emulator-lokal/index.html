@@ -364,7 +364,7 @@ function setMute(flag,quiet){
   if(!quiet)log(muted?"Stumm: Antworten nur als Text":"Stimme wieder an");ui();
 }
 function setRealtime(flag){
-  send({type:"session.update",session:{type:"realtime",audio:{input:{turn_detection:flag?{type:"semantic_vad"}:null}}}});
+  send({type:"session.update",session:{type:"realtime",audio:{input:{turn_detection:flag?{type:"semantic_vad",eagerness:"low"}:null}}}});
   if(micTrack)micTrack.enabled=flag;micOpen=flag&&!!micTrack;
   if(!flag)send({type:"input_audio_buffer.clear"});
 }

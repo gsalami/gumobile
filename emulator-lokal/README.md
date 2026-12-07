@@ -87,6 +87,7 @@ Danach kannst du Claude sagen: «Leg in GuMobile den Kontakt Peter Beispiel mit 
 - `GU_TRANSCRIBE_MODEL` (Standard `gpt-4o-mini-transcribe`, nur für das Protokoll)
 - `GU_SEARCH_MODEL` (Standard `gpt-5.6-terra`, für die Websuche)
 - `GU_PORT` (Standard `8765`)
+- `GU_NOISE` (Standard `far_field`): Geräuschfilter vor der Spracherkennung. `near_field` für ein Headset, `aus` schaltet ihn ab.
 
 ## Dateien
 - `server.py`: Server. Hält den Schlüssel, vermittelt die Sprachverbindung, führt Internet-Werkzeuge aus.
