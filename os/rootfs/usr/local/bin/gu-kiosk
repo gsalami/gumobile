@@ -1,0 +1,26 @@
+#!/bin/sh
+# Zeigt die Oberflaeche des GuMobile bildschirmfuellend an: cage (Wayland) mit Chromium.
+# Startet ueber die automatische Anmeldung auf tty1. Stuerzt die Anzeige ab, startet sie neu.
+export XDG_RUNTIME_DIR="/tmp/gu-runtime"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+export WLR_RENDERER=pixman
+export WLR_NO_HARDWARE_CURSORS=1
+URL="${GU_KIOSK_URL:-http://localhost:8765/?geraet=1}"
+
+# Warten, bis der Agent antwortet (hoechstens 30 Sekunden)
+n=0
+while ! nc -z 127.0.0.1 8765 2>/dev/null && [ "$n" -lt 30 ]; do n=$((n + 1)); sleep 1; done
+
+exec dbus-run-session -- sh -c '
+  pipewire >/dev/null 2>&1 &
+  sleep 0.3
+  wireplumber >/dev/null 2>&1 &
+  pipewire-pulse >/dev/null 2>&1 &
+  exec cage -s -- chromium-browser \
+    --kiosk --no-first-run --noerrdialogs --disable-infobars \
+    --ozone-platform=wayland --disable-gpu --disable-gpu-sandbox --lang=de \
+    --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required \
+    --disable-features=MediaRouter --password-store=basic \
+    --disk-cache-size=33554432 \
+    "$0"
+' "$URL" > /tmp/gu-kiosk.log 2>&1
