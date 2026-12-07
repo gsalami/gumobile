@@ -363,8 +363,21 @@ function setMute(flag,quiet){
   send({type:"session.update",session:{type:"realtime",output_modalities:[muted?"text":"audio"]}});
   if(!quiet)log(muted?"Stumm: Antworten nur als Text":"Stimme wieder an");ui();
 }
+/* Echo-Sperre: Im Echtzeit-Modus bleibt das Mikrofon zu, solange das Gerät spricht. Sonst hört es
+   sich über den Lautsprecher selbst und unterbricht sich. Aktiv im Gerätemodus (?geraet=1) und mit ?echosperre.
+   Unterbrechen geht dann mit einem Klick auf den Knopf. */
+var echoSperre=/[?&](geraet|echosperre)\b/.test(location.search), echoTimer=null;
+function echoGate(spricht){
+  if(!echoSperre||mode!=="rt"||!micTrack)return;
+  clearTimeout(echoTimer);
+  if(spricht){micTrack.enabled=false;micOpen=false;send({type:"input_audio_buffer.clear"})}
+  else echoTimer=setTimeout(function(){
+    if(mode!=="rt"||speaking||!micTrack)return;
+    send({type:"input_audio_buffer.clear"});micTrack.enabled=true;micOpen=true;ui();
+  },700);
+}
 function setRealtime(flag){
-  send({type:"session.update",session:{type:"realtime",audio:{input:{turn_detection:flag?{type:"semantic_vad"}:null}}}});
+  send({type:"session.update",session:{type:"realtime",audio:{input:{turn_detection:flag?{type:"semantic_vad",eagerness:"low"}:null}}}});
   if(micTrack)micTrack.enabled=flag;micOpen=flag&&!!micTrack;
   if(!flag)send({type:"input_audio_buffer.clear"});
 }
@@ -439,9 +452,9 @@ function onEvent(m){
     case "response.created":respActive=true;textBuf="";ui();break;
     case "response.output_text.delta":if(ev.delta){textBuf+=ev.delta;if(!call)show(textBuf,true)}break;
     case "response.output_text.done":if(ev.text){textBuf=ev.text;if(!call)show(textBuf);log("Agent (Text): "+ev.text.replace(/\s+/g," ").slice(0,120));hist("agent",ev.text)}break;
-    case "output_audio_buffer.started":speaking=true;ui();break;
+    case "output_audio_buffer.started":speaking=true;echoGate(true);ui();break;
     case "output_audio_buffer.stopped":
-    case "output_audio_buffer.cleared":speaking=false;ui();break;
+    case "output_audio_buffer.cleared":speaking=false;echoGate(false);ui();break;
     case "conversation.item.input_audio_transcription.completed":if(ev.transcript){log("Du: «"+ev.transcript.trim()+"»");hist("du",ev.transcript)}break;
     case "response.output_audio_transcript.done":if(ev.transcript){log("Agent: "+ev.transcript.trim());hist("agent",ev.transcript)}break;
     case "response.done":respActive=false;ui();handleDone(ev.response||{});break;

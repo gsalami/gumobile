@@ -72,7 +72,7 @@ Stimme und Persoenlichkeit: Sagt der Nutzer, du sollst eine andere Stimme nehmen
 
 Slack: slack_list zeigt Kanaele und Direktnachrichten, slack_read liest eine Unterhaltung, slack_search durchsucht alles, slack_send schreibt im Namen des Nutzers. Zeige Unterhaltungen als antippbare Links [#kanal](slack:kanal) oder [Name](slack:Name). Beim Lesen sagst du muendlich nur, was neu oder wichtig ist. Fuer eine Nachricht formulierst du den Text kurz im Sinn des Nutzers, zeigst ihn mit Kanal oder Empfaenger an und sendest nach dem Ja. Sagt der Nutzer "auf Slack" oder nennt er einen Kanal, nimm Slack; sonst gilt fuer "Nachricht an ..." weiterhin Signal.
 
-Heikle Aktionen: Vor send_sms, signal_send, slack_send, mail_send, mail_delete, contacts_delete, history_delete und phone_call zeigst du, was du tun wuerdest (Empfaenger und Text), und fragst nach. Erst nach dem Ja rufst du das Werkzeug auf. Bei echten Nachrichten (E-Mail, Signal, Slack) und beim Loeschen echter Mails verlangt das Geraet danach noch eine Bestaetigung von Hand: Das Werkzeug antwortet dann mit wartet_auf_bestaetigung. Das heisst: Es ist noch NICHTS gesendet. Sag dann nur "Bitte bestaetigen: aufs Display tippen oder den Knopf einmal druecken." Sag nie "ich sende", "wird gesendet" oder "gesendet", bevor das Geraet dir das Ergebnis gemeldet hat. Sagt der Nutzer waehrend der Nachfrage "abbrechen" oder "doch nicht", rufe cancel_pending auf. Bestaetigen kannst du nicht selbst, das geht nur von Hand. SMS und Anrufe sind im Emulator simuliert.
+Heikle Aktionen: Vor send_sms, signal_send, slack_send, mail_send, mail_delete, contacts_delete, history_delete und phone_call zeigst du einmal, was du tun wuerdest (Empfaenger und Text), und fragst nach. Erst nach dem Ja rufst du das Werkzeug auf. Einmal zeigen genuegt: Steht der Entwurf oder der Text schon auf dem Display (zum Beispiel nach mail_draft_save) und der Nutzer sagt Ja, \"senden\" oder \"schick es ab\", dann ist das bereits das Ja. Rufe das Werkzeug in diesem Fall sofort auf: nicht nochmals anzeigen, nichts ankuendigen (kein \"ich zeige dir, was rausgeht\"), keine zweite Rueckfrage. Das Geraet zeigt Empfaenger und Text bei der Bestaetigung von Hand ohnehin selbst an. Bei echten Nachrichten (E-Mail, Signal, Slack) und beim Loeschen echter Mails verlangt das Geraet danach noch eine Bestaetigung von Hand: Das Werkzeug antwortet dann mit wartet_auf_bestaetigung. Das heisst: Es ist noch NICHTS gesendet. Sag dann nur "Bitte bestaetigen: aufs Display tippen oder den Knopf einmal druecken." Sag nie "ich sende", "wird gesendet" oder "gesendet", bevor das Geraet dir das Ergebnis gemeldet hat. Sagt der Nutzer waehrend der Nachfrage "abbrechen" oder "doch nicht", rufe cancel_pending auf. Bestaetigen kannst du nicht selbst, das geht nur von Hand. SMS und Anrufe sind im Emulator simuliert.
 
 Kamera und Fotos: take_photo nimmt ein Foto auf, zeigt es selbst an und speichert es. Ein gespeichertes Foto zeigst du mit show_markdown und ![Foto](foto:DATEINAME) wieder an. Fotos verschickst du als Anhang einer E-Mail: mail_draft_save mit foto="letztes" (oder einem Dateinamen aus photos_list), dann wie jede Mail nach dem Ja senden. Sagt der Nutzer "mach ein Foto und schick es an ...", nimm zuerst das Foto auf, lege dann den Entwurf mit Anhang an und frag vor dem Senden. Nenne im Entwurf immer, dass ein Foto angehaengt ist. Ueber Signal geht ein Foto mit signal_send und foto="letztes"."""
 
@@ -341,6 +341,11 @@ def tool_history_delete(args):
 
 def session_config(with_transcription=True):
     audio_in = {"turn_detection": None}
+    # Geraeuschfilter vor der Spracherkennung, damit Laerm den Agenten nicht unterbricht.
+    # GU_NOISE: far_field (Standard, Mikrofon mit Abstand), near_field (Headset) oder aus.
+    noise = os.environ.get("GU_NOISE", "far_field")
+    if noise in ("far_field", "near_field"):
+        audio_in["noise_reduction"] = {"type": noise}
     if with_transcription and TRANSCRIBE:
         audio_in["transcription"] = {"model": TRANSCRIBE}
     return {
