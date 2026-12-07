@@ -109,6 +109,7 @@ Der Schlüssel `ssh_key` wird beim Bauen eigens für diese VM erzeugt. Der Zugan
 ## Bekannte Grenzen
 
 - **Mikrofon über einen Umweg:** QEMU von Homebrew kann unter macOS nur Ton ausgeben, kein Mikrofon aufnehmen. Darum nimmt `starten.sh` das Standard-Mikrofon des Mac mit `ffmpeg` auf und schickt den Ton über Port 4712 in die VM. Dort erscheint er als Tonquelle «Mikrofon des Mac». Solange die VM läuft, zeigt macOS den orangen Mikrofon-Punkt. Beim ersten Start fragt macOS, ob das Terminal das Mikrofon benutzen darf. Meldungen stehen in `~/.gumobile/os/mikrofon.log`. Die QEMU-Meldung `Could not create a backend for voice` ist dabei normal.
+- **Kein Ins-Wort-Fallen per Stimme:** Der Ton läuft über Lautsprecher und Mikrofon des Mac, und das Gerät würde sich selbst hören. Darum bleibt im Echtzeit-Modus das Mikrofon zu, solange der Agent spricht. Unterbrechen geht mit einem Klick auf den Knopf.
 - **Ton:** Das GuOS erkennt die Soundkarte. Ob die Stimme am Mac sauber klingt, ist noch nicht von Hand geprüft.
 - **Arbeitsspeicher:** Chromium braucht deutlich mehr als die 512 MB des Pi Zero 2 W. Für das echte Gerät braucht es eine leichtere Anzeige.
 - **Kein Abbild für den Pi:** Dieses Abbild startet über UEFI in QEMU. Für den Pi fehlen noch Bootloader, Gerätebaum und die Treiber für Display, Knopf, Kamera und Modem.
