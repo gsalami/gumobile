@@ -7,6 +7,8 @@ export WLR_RENDERER=pixman
 export WLR_NO_HARDWARE_CURSORS=1
 URL="${GU_KIOSK_URL:-http://localhost:8765/?geraet=1}"
 
+pkill -u "$(id -u)" -f "nc -l -p 4712" 2>/dev/null
+
 # Warten, bis der Agent antwortet (hoechstens 30 Sekunden)
 n=0
 while ! nc -z 127.0.0.1 8765 2>/dev/null && [ "$n" -lt 30 ]; do n=$((n + 1)); sleep 1; done
@@ -16,6 +18,10 @@ exec dbus-run-session -- sh -c '
   sleep 0.3
   wireplumber >/dev/null 2>&1 &
   pipewire-pulse >/dev/null 2>&1 &
+  # Ton vom Mikrofon des Mac annehmen (siehe /etc/pipewire/pipewire.conf.d/50-gu-mic.conf)
+  ( while :; do
+      if [ -p /tmp/gu-mic.fifo ]; then nc -l -p 4712 > /tmp/gu-mic.fifo 2>/dev/null; else sleep 1; fi
+    done ) &
   exec cage -s -- chromium-browser \
     --kiosk --no-first-run --noerrdialogs --disable-infobars \
     --ozone-platform=wayland --disable-gpu --disable-gpu-sandbox --lang=de \

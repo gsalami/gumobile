@@ -11,6 +11,7 @@ ZIEL="${GUOS_DIR:-$HOME/.gumobile/os}"
 GERAET="${GUOS_GERAET:-$HOME/.gumobile/geraet}"
 RAM="${GUOS_RAM:-2048}"
 SSH_PORT="${GUOS_SSH_PORT:-2222}"
+MIC_PORT="${GUOS_MIC_PORT:-4712}"
 
 fehler() { echo "Fehler: $*" >&2; exit 1; }
 [ -f "$ZIEL/guos.qcow2" ] || fehler "Kein Abbild gefunden. Zuerst $HIER/bauen.sh ausfuehren."
@@ -36,6 +37,22 @@ ANZEIGE="-display cocoa,zoom-to-fit=off"
 [ "${1:-}" = "--ohne-fenster" ] && ANZEIGE="-display none"
 
 cd "$ZIEL"
+
+# Mikrofon: QEMU von Homebrew gibt unter macOS nur Ton aus. Darum nimmt ffmpeg das
+# Mikrofon des Mac auf und schickt es in die VM. Laeuft, solange die VM laeuft.
+if [ "${GUOS_MIC:-1}" = "1" ] && command -v ffmpeg >/dev/null; then
+  (
+    sleep 8
+    while kill -0 $$ 2>/dev/null; do
+      ffmpeg -nostdin -loglevel error -fflags nobuffer -flags low_delay \
+        -f avfoundation -i ":${GUOS_MIC_GERAET:-default}" -ac 1 -ar 48000 -f s16le -flush_packets 1 \
+        "tcp://127.0.0.1:$MIC_PORT" >> mikrofon.log 2>&1
+      sleep 2
+    done
+  ) &
+else
+  echo "Hinweis: Ohne ffmpeg (brew install ffmpeg) hat die VM kein Mikrofon."
+fi
 # Frischer UEFI-Speicher bei jedem Start, damit immer von der Platte gestartet wird
 dd if=/dev/zero of=uefi-vars.fd bs=1m count=64 2>/dev/null
 exec qemu-system-aarch64 \
@@ -45,7 +62,7 @@ exec qemu-system-aarch64 \
   -drive if=pflash,format=raw,file=uefi-vars.fd \
   -drive if=none,id=platte,format=qcow2,file=guos.qcow2 \
   -device virtio-blk-pci,drive=platte,bootindex=0 \
-  -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$SSH_PORT"-:22 \
+  -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$SSH_PORT"-:22,hostfwd=tcp:127.0.0.1:"$MIC_PORT"-:4712 \
   -virtfs local,path="$GERAET",mount_tag=geraet,security_model=none,id=geraet \
   -device virtio-gpu-pci,xres=640,yres=680 \
   -device qemu-xhci -device usb-kbd -device usb-tablet \

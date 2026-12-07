@@ -20,6 +20,7 @@ Der Agent ist derselbe Code. Beim Bauen wird er aus `emulator-lokal/` ins Abbild
 
 - Mac mit Apple-Chip (M1 oder neuer)
 - QEMU: `brew install qemu`
+- für das Mikrofon: `brew install ffmpeg`
 - rund 2 GB freier Speicher
 
 Docker und UTM braucht es nicht.
@@ -33,7 +34,7 @@ Docker und UTM braucht es nicht.
 
 `bauen.sh` lädt Alpine Linux (rund 200 MB), startet es einmal ohne Fenster, installiert die Pakete und richtet alles ein. Das dauert einige Minuten. Das fertige Abbild liegt in `~/.gumobile/os/guos.qcow2`, also bewusst ausserhalb des Projektordners, damit weder Git noch Dropbox es mitnehmen.
 
-`starten.sh` öffnet ein Fenster mit dem Gerät. Vom Start bis zur Anzeige vergehen rund 20 Sekunden. Fenster schliessen schaltet die VM aus.
+`starten.sh` öffnet ein Fenster mit dem Gerät. Dasselbe macht ein Doppelklick auf `os/GuMobile.command` im Finder. Vom Start bis zur Anzeige vergehen rund 20 Sekunden. Fenster schliessen schaltet die VM aus.
 
 Beim ersten Start kopiert `starten.sh` die Datei `emulator-lokal/.env` nach `~/.gumobile/geraet/.env`. Damit kennt das GuOS dieselben Zugänge wie der Emulator, also auch E-Mail und Slack, falls sie dort eingerichtet sind. Wie im Emulator fragt das Gerät vor jedem Senden nach. Wer das nicht will, löscht die Zeilen aus `~/.gumobile/geraet/.env`.
 
@@ -54,7 +55,7 @@ Nach einer Änderung am Agenten oder an den Systemdateien: `./os/bauen.sh` erneu
 | Display 320 × 480 mit Touch | Fenster, Maus statt Finger |
 | Der eine Knopf | gezeichneter Knopf oder Leertaste |
 | Lautsprecher | über den Mac (virtio-snd, PipeWire) |
-| Mikrofon | über den Mac, siehe «Bekannte Grenzen» |
+| Mikrofon | Mikrofon des Mac, über `ffmpeg` in die VM geschickt |
 | Kamera | simuliert, die VM hat keine |
 | SIM, Anrufe, SMS | simuliert, es gibt kein Modem |
 | Signal | nicht eingerichtet, `signal-cli` fehlt im Abbild |
@@ -66,6 +67,7 @@ Nach einer Änderung am Agenten oder an den Systemdateien: `./os/bauen.sh` erneu
 os/
   bauen.sh        baut das Abbild (läuft auf dem Mac)
   starten.sh      startet die VM (läuft auf dem Mac)
+  GuMobile.command  dasselbe per Doppelklick
   provision.sh    richtet das System ein (läuft einmal in der VM)
   rootfs/         Dateien, die ins System kopiert werden
     etc/init.d/gumobile-agent   der Agent als Dienst
@@ -100,11 +102,13 @@ Der Schlüssel `ssh_key` wird beim Bauen eigens für diese VM erzeugt. Der Zugan
 | `GUOS_GERAET` | Speicher des Handys auf dem Mac | `~/.gumobile/geraet` |
 | `GUOS_RAM` | Arbeitsspeicher der VM in MB | `2048` |
 | `GUOS_SSH_PORT` | Port für SSH auf dem Mac | `2222` |
+| `GUOS_MIC` | `0` schaltet das Mikrofon ab | `1` |
+| `GUOS_MIC_GERAET` | Name oder Nummer des Mikrofons, Liste mit `ffmpeg -f avfoundation -list_devices true -i ""` | `default` |
 | `GUOS_ALPINE` | Version von Alpine Linux | `3.25.0` |
 
 ## Bekannte Grenzen
 
-- **Mikrofon:** QEMU bekommt das Mikrofon nur, wenn macOS es dem Programm erlaubt, aus dem `starten.sh` läuft (Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon, dort zum Beispiel «Terminal»). Meldet QEMU beim Start `Could not create a backend for voice`, fehlt diese Freigabe. Das Gerät läuft dann trotzdem: Der Agent spricht, und du schreibst über «TAST». Sprechen in der VM ist noch nicht von Hand getestet.
+- **Mikrofon über einen Umweg:** QEMU von Homebrew kann unter macOS nur Ton ausgeben, kein Mikrofon aufnehmen. Darum nimmt `starten.sh` das Standard-Mikrofon des Mac mit `ffmpeg` auf und schickt den Ton über Port 4712 in die VM. Dort erscheint er als Tonquelle «Mikrofon des Mac». Solange die VM läuft, zeigt macOS den orangen Mikrofon-Punkt. Beim ersten Start fragt macOS, ob das Terminal das Mikrofon benutzen darf. Meldungen stehen in `~/.gumobile/os/mikrofon.log`. Die QEMU-Meldung `Could not create a backend for voice` ist dabei normal.
 - **Ton:** Das GuOS erkennt die Soundkarte. Ob die Stimme am Mac sauber klingt, ist noch nicht von Hand geprüft.
 - **Arbeitsspeicher:** Chromium braucht deutlich mehr als die 512 MB des Pi Zero 2 W. Für das echte Gerät braucht es eine leichtere Anzeige.
 - **Kein Abbild für den Pi:** Dieses Abbild startet über UEFI in QEMU. Für den Pi fehlen noch Bootloader, Gerätebaum und die Treiber für Display, Knopf, Kamera und Modem.
