@@ -46,7 +46,7 @@ if [ "${GUOS_MIC:-1}" = "1" ] && command -v ffmpeg >/dev/null; then
     while kill -0 $$ 2>/dev/null; do
       ffmpeg -nostdin -loglevel error -fflags nobuffer -flags low_delay \
         -f avfoundation -i ":${GUOS_MIC_GERAET:-default}" -ac 1 -ar 48000 -f s16le -flush_packets 1 \
-        "tcp://127.0.0.1:$MIC_PORT" >> mikrofon.log 2>&1
+        "tcp://127.0.0.1:$MIC_PORT" >> mikrofon.log 2>&1 || true
       sleep 2
     done
   ) &
