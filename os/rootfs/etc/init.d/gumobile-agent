@@ -1,0 +1,32 @@
+#!/sbin/openrc-run
+# Der GuMobile-Agent: derselbe Server wie im Emulator, hier als Dienst des Systems.
+
+name="GuMobile Agent"
+supervisor=supervise-daemon
+command=/usr/bin/python3
+command_args="-u /opt/gumobile/server.py"
+command_user="gu:gu"
+directory=/opt/gumobile
+supervise_daemon_args="--env HOME=/home/gu"
+output_log=/var/log/gumobile/agent.log
+error_log=/var/log/gumobile/agent.log
+
+depend() {
+	need localmount
+	use net
+	after networking
+}
+
+start_pre() {
+	# Speicher des Geraets: in der VM ein Ordner des Mac (9p), sonst die eigene Platte.
+	if ! mountpoint -q /var/lib/gumobile; then
+		modprobe -q 9pnet_virtio 2>/dev/null
+		mount -t 9p -o trans=virtio,version=9p2000.L,msize=262144 geraet /var/lib/gumobile 2>/dev/null \
+			&& einfo "Speicher: Ordner des Mac eingebunden" \
+			|| einfo "Speicher: eigene Platte"
+	fi
+	mkdir -p /var/lib/gumobile/daten
+	[ -e /var/lib/gumobile/.env ] || : > /var/lib/gumobile/.env
+	mountpoint -q /var/lib/gumobile || chown -R gu:gu /var/lib/gumobile
+	return 0
+}

@@ -1,0 +1,4 @@
+
+GuOS: das System des GuMobile.
+Dienste: rc-status   Agent: tail -f /var/log/gumobile/agent.log
+
