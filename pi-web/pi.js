@@ -27,7 +27,7 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     b.append(document.createTextNode(label)); b.onclick=action; node.append(b);
     return b;
   }
-  let demo, sys, page="home", rotation=180, preview, photoURL, busy=false;
+  let assistant, demo, sys, page="home", rotation=180, preview, photoURL, busy=false;
   let mic, recorder, monitor=false, session=0, micTimer, playback;
   const fail = () => "Verbindung zum Pi prüfen und nochmals versuchen.";
   const lamp = () => $("connection").classList.toggle("ok", !!sys);
@@ -51,12 +51,19 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     $("power").title=$("power").getAttribute("aria-label");
     $("power").classList.toggle("asleep",!s.on);
     $("txt").disabled=$("submit").disabled=!s.on || !!s.call;
-    $("mic").textContent=mic?"MIC":"";
+    assistant?.render();
+    $("mic").textContent=(mic||$("mic").classList.contains("on"))?"MIC":"";
     $("rt").textContent=monitor?"PEGEL":"";
     if(mic) $("strip").textContent=monitor?"Pegeltest · Doppelklick beendet":"Aufnahme · zum Anhören loslassen";
     if(s.call)page="call";
   }
   function leaveView(){
+    if(assistant){
+      const old=assistant;assistant=null;old.close();
+      $("txt").value="";
+      document.querySelector(".keyhint").innerHTML="<kbd>Leertaste</kbd> für den Mikrofontest halten";
+    }
+    $("txt").placeholder="Befehl eingeben, z. B. «Status»";
     if(preview){preview.abort();preview=null}
     stopAudio();
     page="other";
@@ -78,12 +85,22 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     const bars=[3,6,13,7,17,24,9,5,10,20,31,19,7,12,26,13,6,14,7,4,10,5,3];
     view.innerHTML='<div class="welcome"><div class="wave">'+bars.map(h=>'<i style="height:'+h+'px"></i>').join("")+
       '</div><h1>GuOS</h1><p>Was möchtest du testen?</p></div>';
+    row("Assistent","mic",openAssistant,"KI");
     row("Kamera","camera",camera,"Pi");
     row("Kontakte","user",()=>examples("kontakte"));
     row("Posteingang","mail",()=>examples("mails"));
     row("Signal","chat",()=>examples("signal"));
     row("Gerätestatus","cpu",system);
     view.insertAdjacentHTML("beforeend",'<p class="foot">Kontakte und Nachrichten sind Beispiele.</p>');
+  }
+  function openAssistant(){
+    kbShow(false);screen("Assistent");page="assistant";
+    $("txt").value="";$("txt").placeholder="Frage an OpenAI eingeben";
+    document.querySelector(".keyhint").innerHTML="<kbd>Leertaste</kbd> zum Sprechen halten";
+    assistant=window.guAssistant({view,button,home,state,audio,read,up,capture:async()=>{
+      const r=await requestCamera("photo",AbortSignal.timeout(20000));
+      return r.blob();
+    }});
   }
   async function system(){
     screen("Gerätestatus","Daten werden geladen …");
@@ -117,7 +134,9 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
   }
   function command(text){
     if(!state().on || state().call)return;
+    if(assistant)return assistant.text(text);
     const q=text.trim().toLowerCase();
+    if(/assistent|^ki$/.test(q))return openAssistant();
     if(/^(home|start|zurück|menü|hilfe)$/.test(q))return home();
     if(/kamera|foto|bild/.test(q))return camera();
     if(/kontakt|adressbuch/.test(q))return examples("kontakte");
@@ -214,10 +233,12 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     recorder=null;mic=null;monitor=false;audio(false);
   }
   function release(){
+    if(assistant)return assistant.release();
     if(!recorder){if(page==="audio")home();return}
     recorder.stop();mic.getTracks().forEach(t=>t.stop());mic=null;recorder=null;audio(false);
   }
   async function listen(continuous){
+    if(assistant)return continuous?assistant.single():assistant.down();
     if(monitor){home();return}
     if(document.hidden)return
     if(state().call||!state().on)return;
@@ -261,13 +282,13 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     document.title="GuOS · Boombox";
     const header=document.querySelector("header");
     header.innerHTML='<div class="wordmark"><i></i>GuOS <span>Boombox</span></div><button id="connection"><i></i><span id="stats">Verbinde …</span></button><button id="help">'+icon("help")+'Bedienung</button>';
-    $("connection").onclick=()=>command("status");
+    $("connection").onclick=()=>{if(state().on&&!state().call)system()};
     const panel=document.createElement("dialog");
     panel.innerHTML='<h2>GuOS testen</h2><p>Die Oberfläche läuft auf dem Pi. Kamera und Systemdaten sind echt. Das Mikrofon und die Wiedergabe laufen über den Mac.</p>'+
       '<dl><dt>Halten</dt><dd>Bis zu 15 Sekunden aufnehmen und beim Loslassen anhören.</dd><dt>1× drücken</dt><dd>Anruf annehmen oder beenden, in der Kamera auslösen, sonst zurück zum Start.</dd><dt>2× drücken</dt><dd>Mikrofonpegel ein- oder ausblenden.</dd><dt>3× drücken</dt><dd>Automatische Wiedergabe stummschalten.</dd><dt>5× drücken</dt><dd>Display schlafen legen oder aufwecken. Der Pi läuft weiter.</dd></dl>'+
-      '<p>Die Leertaste bedient den orangen Knopf. Anrufe sind simuliert. Es gibt keine Verbindung zu Konten oder KI-Diensten.</p><details><summary>Protokoll dieser Sitzung</summary></details>';
+      '<p>Die Leertaste bedient den orangen Knopf. Anrufe sind simuliert. Im Menü «Assistent» startet «Verbinden» eine kostenpflichtige OpenAI-Sitzung. Halten zum Sprechen, ein Klick zum Unterbrechen. Ein Foto wird erst nach Freigabe übertragen.</p><details><summary>Protokoll dieser Sitzung</summary></details>';
     panel.querySelector("details").append($("log"));button(panel,"Schliessen",null,()=>panel.close());
-    document.body.append(panel);$("help").onclick=()=>panel.showModal();
+    document.body.append(panel);$("help").onclick=()=>{if(preview||mic||assistant)home();panel.showModal()};
     const device=document.querySelector(".device");
     const cabinet=document.querySelector(".devicecol");
     const speaker='<div class="speaker" aria-hidden="true"><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><div class="woofer"></div><div class="woofer"></div></div>';
@@ -294,14 +315,14 @@ window.createGuOsTest = function ({$, show, log, ui, kbShow, power, up, state, a
     side.replaceChildren(form,ring);
     side.insertAdjacentHTML("beforeend",'<span class="keyhint"><kbd>Leertaste</kbd> für den Mikrofontest halten</span>');
     document.addEventListener("visibilitychange",()=>{
-      if(document.hidden){up();if(preview||mic||page==="audio"||playback)home()}
+      if(document.hidden){if(assistant)home();up();if(preview||mic||page==="audio"||playback)home()}
       else refresh();
     });
     window.addEventListener("pagehide",leaveView);
-    window.addEventListener("blur",()=>{if(state().holding)up()});
+    window.addEventListener("blur",()=>{if(state().holding){assistant?.release(true);up()}});
     log("GuOS · lokaler Test gestartet");home();ui();refresh();
     setInterval(()=>{if(!document.hidden)refresh()},15000);
   }
-  return {start,leaveView,stop:leaveView,home,command,update,listen,release,
-    single:()=>page==="camera"?take():home()};
+  return {start,leaveView,stop:leaveView,home,command,update,listen,release,openCamera:()=>{if(state().on&&!state().call)camera()},
+    single:()=>assistant?assistant.single():page==="camera"?take():home()};
 };

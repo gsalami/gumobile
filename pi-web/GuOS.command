@@ -16,7 +16,7 @@ if ready; then
   exit
 fi
 echo 'Verbinde mit dem Pi …'
-remote=$(COPYFILE_DISABLE=1 tar --no-xattrs -cf - pi-web/{server.py,pi.js,pi.css} emulator-lokal/index.html \
+remote=$(COPYFILE_DISABLE=1 tar --no-xattrs -cf - pi-web/{server.py,pi.js,pi.css,assistant.js} emulator-lokal/index.html \
   emulator-lokal/beispieldaten/{kontakte,mails,signal}.json |
   ssh "${ssh_opts[@]}" "$target" '
     set -eu
@@ -29,9 +29,13 @@ echo "GuOS auf $url – mit Ctrl+C beenden."
 ssh "${ssh_opts[@]}" -o ExitOnForwardFailure=yes -L 127.0.0.1:8792:127.0.0.1:8792 \
   -tt "$target" "cd '$remote' || exit 1; trap 'rm -rf -- $remote' EXIT; python3 -B pi-web/server.py" </dev/null &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true' EXIT
+python=python3
+if [[ -x /opt/homebrew/bin/python3 ]]; then python=/opt/homebrew/bin/python3; fi
+"$python" -B pi-web/voice.py &
+voice=$!
+trap 'kill "$pid" "$voice" 2>/dev/null || true' EXIT
 sleep 2
-if ! kill -0 "$pid" 2>/dev/null || ! ready; then
+if ! kill -0 "$pid" "$voice" 2>/dev/null || ! ready; then
   echo "GuOS antwortet noch nicht. Prüfe die SSH-Verbindung und Port 8792."
   exit 1
 fi

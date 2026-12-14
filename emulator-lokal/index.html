@@ -755,7 +755,7 @@ $("kbtog").addEventListener("click",function(){if(on)kbShow(kb.hidden)});
 
 /* ---------- Kamera, Emulator-Hilfen ---------- */
 cam.addEventListener("click",function(){
-  if(piTest)return piTest.command("Kamera");
+  if(piTest)return piTest.openCamera();
   cam.classList.add("turn");
   setTimeout(function(){camFront=!camFront;cam.classList.toggle("front",camFront);cam.classList.remove("turn");
     cam.title="Kamera zeigt nach "+(camFront?"vorn":"hinten");log("Kamera gedreht: zeigt nach "+(camFront?"vorn":"hinten"))},180);

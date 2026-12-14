@@ -1,6 +1,6 @@
 # GuOS im Browser testen
 
-Der Webtest verwendet das Display, die Knopfgesten, den Markdown-Viewer, die Bildschirmtastatur und die Anrufsimulation aus dem GuOS-Kiosk. Die Testseite läuft mit Python auf Raspberry Pi OS Lite. Für diesen Test bleiben die VM, die KI-Dienste und die echten Benutzerkonten ausgeschaltet.
+Der Webtest verwendet das Display, die Knopfgesten, den Markdown-Viewer, die Bildschirmtastatur und die Anrufsimulation aus dem GuOS-Kiosk. Die Testseite läuft mit Python auf Raspberry Pi OS Lite. Die VM und die echten Benutzerkonten für Nachrichten bleiben ausgeschaltet. Die KI-Verbindung ist optional.
 
 ## Auf dem Mac starten
 
@@ -11,6 +11,15 @@ Vorausgesetzt sind ein Pi im gleichen Netz, ein bereits geprüfter SSH-Hostschl�
 3. Im Terminal mit **Ctrl+C** beenden. Bei einem Neustart des Pi die Verbindung erneut starten.
 
 Beide Seiten lauschen nur auf der Loopback-Adresse. Das Startskript kopiert die Oberfläche, drei Beispieldateien und den Testserver in ein temporäres Verzeichnis auf dem Pi. Es überträgt weder die Datei `.env` noch private Daten aus dem Emulator. Es installiert keinen Autostart.
+
+## Sprachassistent
+
+«Assistent» und danach «Verbinden» startet eine kostenpflichtige WebRTC-Sitzung mit OpenAI Realtime (`gpt-realtime-2.1`). Dazu braucht der Mac Python 3, Internet und den Schlüssel `OPENAI_API_KEY` in der Umgebung oder in `emulator-lokal/.env`. Der lokale Dienst auf Port 8793 handelt die Verbindung aus. Der Schlüssel bleibt auf dem Mac.
+
+- Den orangen Knopf gedrückt halten und bei «Ich höre zu» sprechen. Nach dem Loslassen antwortet Gu. Eine Eingabe dauert höchstens 20 Sekunden. Alternativ eine Frage eintippen.
+- «Wie warm ist der Pi?» fragt den Pi ab. Dafür gehen Modellbezeichnung, Speicher, Temperatur, Laufzeit und WLAN-Status an den Assistenten.
+- Bei «Was siehst du?» fordert Gu ein Bild an. «Foto aufnehmen» zeigt zunächst die Vorschau. Erst «An OpenAI senden» teilt diese verkleinerte Aufnahme. Das Livebild bleibt lokal.
+- «Beenden», die Startseite, ein Tabwechsel oder 90 Sekunden Inaktivität schliessen die Sitzung. Die Web-App legt kein Gesprächsprotokoll auf dem Pi oder Mac an. Die API verarbeitet gesendete Inhalte nach den Einstellungen des verwendeten OpenAI-Projekts.
 
 ## Ausprobieren
 
@@ -23,3 +32,5 @@ Beide Seiten lauschen nur auf der Loopback-Adresse. Das Startskript kopiert die 
 ## Test
 
 Mit laufendem Tunnel, Node.js, Playwright und Chrome auf dem Mac prüft `node pi-web/test.cjs` die Bedienung mit Testaudio. Der Test blockiert externe Anfragen und alle Kameraaufrufe. Die echte Kamera lässt sich separat über die Oberfläche prüfen.
+
+`node pi-web/test-voice.cjs` prüft die Bedienung des Assistenten, den Zeitpunkt der Bildfreigabe, die Statusabfrage und den Sitzungsabbau mit einem simulierten Datenkanal. Der Test verwendet keine kostenpflichtige API und greift weder auf die Pi-Kamera noch auf das echte Mikrofon zu.

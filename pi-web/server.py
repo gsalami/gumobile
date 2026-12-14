@@ -21,7 +21,7 @@ def ui():
     # Keine externen Schriften laden. Der normale Emulator und die VM bleiben unverändert.
     page = re.sub(r'<link [^>]*href="https://fonts\.googleapis\.com[^>]*>', "", page)
     return page.replace("</head>", '<link rel="stylesheet" href="/pi.css">'
-                        '<script src="/pi.js"></script></head>')
+                        '<script src="/assistant.js"></script><script src="/pi.js"></script></head>')
 
 
 def status():
@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(self)")
         self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; "
-                         "media-src blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                         "connect-src 'self' http://127.0.0.1:8793; media-src blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
                          "frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
         if length is not None:
             self.send_header("Content-Length", str(length))
@@ -78,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path.split("?")[0] in ("/", "/index.html"):
             return self.reply(ui().encode(), "text/html; charset=utf-8")
-        if self.path in ("/pi.js", "/pi.css"):
+        if self.path in ("/pi.js", "/pi.css", "/assistant.js"):
             mime = "text/javascript" if self.path.endswith("js") else "text/css"
             return self.reply((ROOT / self.path[1:]).read_bytes(), mime + "; charset=utf-8")
         if self.path == "/status":
