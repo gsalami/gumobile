@@ -233,6 +233,7 @@ var view=$("view"),strip=$("strip"),screen=$("screen"),btn=$("btn"),micEl=$("mic
 
 /* ---------- Zustand ---------- */
 var on=true, mode="idle";             // idle | ptt | rt
+var piTest=null; // Nur vom isolierten Webtest auf dem Raspberry Pi geladen.
 var conn="off";                       // off | connecting | on
 var pc=null, dc=null, micTrack=null, audioEl=new Audio();audioEl.autoplay=true;
 var respActive=false, speaking=false, micOpen=false, pttAt=0;
@@ -287,7 +288,10 @@ function md(src){
   }
   flush();return out.join("");
 }
-function show(src,keepScroll){view.innerHTML=md(src);if(!keepScroll)view.scrollTop=0}
+function show(src,keepScroll){
+  if(piTest)piTest.leaveView();
+  view.innerHTML=md(src);if(!keepScroll)view.scrollTop=0
+}
 
 /* ---------- Anzeige des Zustands ---------- */
 function ui(){
@@ -305,6 +309,7 @@ function ui(){
     else if(mode==="rt")txt="● Echtzeit: sprich einfach";
   }
   strip.textContent=txt;strip.classList.toggle("show",!!txt);
+  if(piTest)piTest.update();
 }
 function tick(){var d=new Date();$("clock").textContent=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 tick();setInterval(tick,15000);
@@ -621,6 +626,7 @@ async function runTool(name,a){
 /* ---------- Text an den Agenten (Emulator-Hilfe und Antippen) ---------- */
 async function say(text,quiet){
   text=(text||"").trim();if(!text||!on)return;
+  if(piTest)return piTest.command(text);
   if(!(await connect()))return;
   if(!quiet){log("Du: «"+text+"»");hist("du",text)}
   interrupt();
@@ -634,7 +640,9 @@ function down(){
   if(pressed)return;pressed=true;btn.classList.add("down");
   if(!on||mode==="rt"||call||seq>0)return;
   holdTimer=setTimeout(async function(){
-    if(!pressed)return;holding=true;mode="ptt";ui();
+    if(!pressed)return;holding=true;
+    if(piTest)return piTest.listen(false);
+    mode="ptt";ui();
     var ok=await connect();
     if(!ok||!holding){if(!holding&&mode==="ptt")mode="idle";ui();return}
     if(!micTrack){show("# Kein Mikrofon\n\nErlaube das Mikrofon für localhost oder nutze das Textfeld.",true);return}
@@ -645,6 +653,7 @@ function up(){
   if(!pressed)return;pressed=false;btn.classList.remove("down");clearTimeout(holdTimer);
   if(holding){
     holding=false;mode="idle";seq=0;
+    if(piTest)return piTest.release();
     if(micOpen&&micTrack){
       micTrack.enabled=false;micOpen=false;
       if(Date.now()-pttAt>350){send({type:"input_audio_buffer.commit"});send({type:"response.create"})}
@@ -663,11 +672,13 @@ async function resolve(){
     if(call==="ring"){startCall(callName,"in");return}
     if(call==="active"){endCall();return}
     if(speaking||respActive){interrupt();log("1× Klick: Agent unterbrochen");ui();return}
+    if(piTest)return piTest.single();
     log("1× Klick: nichts zu tun");return;
   }
   if(n===3){setMute(!muted);return}
   if(n===2){
     if(call)return;
+    if(piTest)return piTest.listen(true);
     if(mode==="rt"){mode="idle";setRealtime(false);log("Doppelklick: Echtzeit-Modus aus");ui();return}
     if(!(await connect()))return;
     if(!micTrack){show("# Kein Mikrofon\n\nDer Echtzeit-Modus braucht ein Mikrofon.");return}
@@ -675,7 +686,9 @@ async function resolve(){
   }
 }
 function power(){
+  if(piTest)piTest.stop();
   if(on){on=false;mode="idle";kbShow(false);clearInterval(callTimer);call=null;disconnect();log("5× Klick: Ruhezustand, Verbindung getrennt")}
+  else if(piTest){on=true;piTest.home()}
   else{on=true;show("# GuMobile\n\nStartet …");log("5× Klick: eingeschaltet");setTimeout(function(){if(on&&!call)show(HOME)},700)}
   ui();
 }
@@ -742,6 +755,7 @@ $("kbtog").addEventListener("click",function(){if(on)kbShow(kb.hidden)});
 
 /* ---------- Kamera, Emulator-Hilfen ---------- */
 cam.addEventListener("click",function(){
+  if(piTest)return piTest.command("Kamera");
   cam.classList.add("turn");
   setTimeout(function(){camFront=!camFront;cam.classList.toggle("front",camFront);cam.classList.remove("turn");
     cam.title="Kamera zeigt nach "+(camFront?"vorn":"hinten");log("Kamera gedreht: zeigt nach "+(camFront?"vorn":"hinten"))},180);
@@ -755,9 +769,20 @@ $("ring").addEventListener("click",function(){
   interrupt();call="ring";callName="Anna Muster";
   show("# Anruf\n\n**"+callName+"** ruft an.\n\n---\n\n1× Klick nimmt ab.");log("Eingehender Anruf: "+callName+" (simuliert)");ui();
 });
-$("reset").addEventListener("click",function(){clearInterval(callTimer);call=null;mode="idle";disconnect();if(on)show(HOME);log("Gespräch zurückgesetzt, Verbindung getrennt");ui()});
+$("reset").addEventListener("click",function(){clearInterval(callTimer);call=null;mode="idle";disconnect();if(on){if(piTest)piTest.home();else show(HOME)}log("Gespräch zurückgesetzt, Verbindung getrennt");ui()});
 
 /* ---------- Start ---------- */
+if(window.createGuOsTest){
+  piTest=window.createGuOsTest({
+    $,show,log,ui,kbShow,power,up,
+    state:()=>({on,muted,call,holding}),
+    audio:function(active,continuous){
+      mode=active?(continuous?"rt":"ptt"):"idle";micOpen=active;ui();
+    }
+  });
+  piTest.start();
+  return;
+}
 show(HOME);ui();log("Emulator bereit");
 var hqT=null;$("hq").addEventListener("input",function(){clearTimeout(hqT);hqT=setTimeout(histLoad,250)});
 $("hd").addEventListener("change",histLoad);

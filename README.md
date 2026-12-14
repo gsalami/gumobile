@@ -4,7 +4,7 @@
 
 *English summary: GuMobile is an open-source, DIY, voice-first "agentic" phone built around a Raspberry Pi Zero 2 W. No apps, one button, a small Markdown display. This repository contains the concept, the hardware build guide, the parts list and a working desktop emulator of the agent. Documentation is in German for now.*
 
-> **Stand: Konzept, Emulator und ein erstes Systemabbild für die VM.** Die Hardware ist geplant und auf dem Papier geprüft, aber noch nicht gebaut. Was am echten Gerät erst getestet werden muss, steht in der Bauanleitung ausdrücklich dabei.
+Auf dem Pi Zero 2 W laufen Raspberry Pi OS Lite und der [GuOS-Webtest](pi-web/README.md). Die Weitwinkelkamera liefert Livebild und Fotos. Das Mikrofon des Computers ersetzt im Test die noch ausstehende Audioplatine. Das eigenständige GuOS-Systemabbild läuft bisher in der VM.
 
 ## Idee
 
@@ -52,6 +52,7 @@ Dann http://localhost:8765 öffnen. E-Mail und Signal verbindest du auf http://l
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Bauanleitung: Teile, Verdrahtung, Zusammenbau, Gehäuse |
 | [docs/EINKAUFSLISTE.md](docs/EINKAUFSLISTE.md) | Teile mit Preisen und Links (Schweiz und EU) |
 | [ROADMAP.md](ROADMAP.md) | Entscheide, Stand, offene Punkte, Quellen |
+| [pi-web/](pi-web/) | GuOS im Browser mit Pi-Kamera, Systemdaten und lokalen Funktionstests |
 | [emulator-lokal/](emulator-lokal/) | Der Emulator mit echter Stimme und echtem Internet |
 | [os/](os/) | GuOS: das eigene Linux-Abbild. Startet als virtuelle Maschine auf dem Mac direkt in den Agenten |
 | [emulator/](emulator/) | Frühe Fassung des Emulators als einzelne HTML-Seite, ohne Server |
