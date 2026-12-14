@@ -1,8 +1,8 @@
 # GuMobile Zero – Bauanleitung Hardware
 
-Stand: 5. Dezember 2026.
+Stand: 14. Dezember 2026.
 
-> **Ehrlich vorweg:** Diese Anleitung ist ein Bauplan, kein Baubericht. Die Pinbelegung ist anhand der Datenblätter geprüft, das Gerät ist aber noch nicht gebaut. Schritte mit **[am Gerät prüfen]** sind erst am Tisch bestätigt, wenn sie jemand gemacht hat. Wer baut, hilft dem Projekt am meisten mit einer Rückmeldung.
+Am Pi Zero 2 W sind der Start mit Powerbank, WLAN, SSH und das Camera Module 3 Wide über CSI geprüft. Der [Webtest](../pi-web/README.md) nutzt die Kamera auch ohne GPIO-Stiftleiste. Audio, Touchdisplay, Taster und Mobilfunk sind noch offen.
 
 ## 1. Überblick
 
